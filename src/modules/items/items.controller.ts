@@ -1,6 +1,6 @@
 import { createRoute } from "@hono/zod-openapi"
 import { ErrorResponseSchema } from "@/common/dto/error.dto"
-import { createRouter } from "@/common/router"
+import { createRouter, jsonResponse } from "@/common/router"
 import {
   CreateItemDtoSchema,
   ItemIdParamSchema,
@@ -17,10 +17,7 @@ const listItemsRoute = createRoute({
   tags: ["Items"],
   summary: "List all items",
   responses: {
-    200: {
-      description: "List of items",
-      content: { "application/json": { schema: ItemListResponseSchema } },
-    },
+    200: jsonResponse(ItemListResponseSchema, "List of items"),
   },
 })
 
@@ -33,18 +30,9 @@ const getItemRoute = createRoute({
     params: ItemIdParamSchema,
   },
   responses: {
-    200: {
-      description: "Item found",
-      content: { "application/json": { schema: ItemResponseSchema } },
-    },
-    400: {
-      description: "Invalid item ID",
-      content: { "application/json": { schema: ErrorResponseSchema } },
-    },
-    404: {
-      description: "Item not found",
-      content: { "application/json": { schema: ErrorResponseSchema } },
-    },
+    200: jsonResponse(ItemResponseSchema, "Item found"),
+    400: jsonResponse(ErrorResponseSchema, "Invalid item ID"),
+    404: jsonResponse(ErrorResponseSchema, "Item not found"),
   },
 })
 
@@ -60,14 +48,8 @@ const createItemRoute = createRoute({
     },
   },
   responses: {
-    201: {
-      description: "Item created",
-      content: { "application/json": { schema: ItemResponseSchema } },
-    },
-    400: {
-      description: "Validation failed",
-      content: { "application/json": { schema: ErrorResponseSchema } },
-    },
+    201: jsonResponse(ItemResponseSchema, "Item created"),
+    400: jsonResponse(ErrorResponseSchema, "Validation failed"),
   },
 })
 
@@ -84,18 +66,9 @@ const updateItemRoute = createRoute({
     },
   },
   responses: {
-    200: {
-      description: "Item updated",
-      content: { "application/json": { schema: ItemResponseSchema } },
-    },
-    400: {
-      description: "Validation failed",
-      content: { "application/json": { schema: ErrorResponseSchema } },
-    },
-    404: {
-      description: "Item not found",
-      content: { "application/json": { schema: ErrorResponseSchema } },
-    },
+    200: jsonResponse(ItemResponseSchema, "Item updated"),
+    400: jsonResponse(ErrorResponseSchema, "Validation failed"),
+    404: jsonResponse(ErrorResponseSchema, "Item not found"),
   },
 })
 
@@ -111,14 +84,8 @@ const deleteItemRoute = createRoute({
     204: {
       description: "Item deleted",
     },
-    400: {
-      description: "Invalid item ID",
-      content: { "application/json": { schema: ErrorResponseSchema } },
-    },
-    404: {
-      description: "Item not found",
-      content: { "application/json": { schema: ErrorResponseSchema } },
-    },
+    400: jsonResponse(ErrorResponseSchema, "Invalid item ID"),
+    404: jsonResponse(ErrorResponseSchema, "Item not found"),
   },
 })
 

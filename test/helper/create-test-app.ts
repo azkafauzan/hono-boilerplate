@@ -4,8 +4,8 @@ import { createTestDb } from "./db"
 
 export function createTestApp(options: AppModuleOptions = {}) {
   return createApp({
+    ...options,
     env: options.env ?? parseEnv({ ...process.env, NODE_ENV: "test" }),
     db: options.db ?? createTestDb(),
-    ...options,
   })
 }

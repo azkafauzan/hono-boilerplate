@@ -1,5 +1,5 @@
 import { createRoute } from "@hono/zod-openapi"
-import { createRouter } from "@/common/router"
+import { createRouter, jsonResponse } from "@/common/router"
 import { HealthResponseSchema } from "./health.dto"
 import type { HealthService } from "./health.service"
 
@@ -9,14 +9,7 @@ const checkHealthRoute = createRoute({
   tags: ["Health"],
   summary: "Service liveness check",
   responses: {
-    200: {
-      description: "Service is healthy",
-      content: {
-        "application/json": {
-          schema: HealthResponseSchema,
-        },
-      },
-    },
+    200: jsonResponse(HealthResponseSchema, "Service is healthy"),
   },
 })
 

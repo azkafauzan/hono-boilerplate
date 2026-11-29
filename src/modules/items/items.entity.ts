@@ -8,4 +8,3 @@ export const items = pgTable("items", {
 })
 
 export type ItemEntity = typeof items.$inferSelect
-export type NewItemEntity = typeof items.$inferInsert

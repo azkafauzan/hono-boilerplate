@@ -29,6 +29,29 @@ describe("Common pipeline & config", () => {
     expect(await okRes.json()).toEqual({ ok: true, token: "secret-token" })
   })
 
+  it("maps pg errors (including wrapped causes) and hides 500 messages in production", async () => {
+    const router = createRouter()
+    router.onError(createHttpExceptionFilter("production"))
+    router.get("/unique", () => {
+      throw new Error("query failed", { cause: Object.assign(new Error("dup"), { code: "23505" }) })
+    })
+    router.get("/boom", () => {
+      throw new Error("secret internals")
+    })
+
+    const uniqueRes = await router.request("/unique")
+    expect(uniqueRes.status).toBe(409)
+    expect(await uniqueRes.json()).toMatchObject({
+      statusCode: 409,
+      error: "Conflict",
+      message: "Resource already exists",
+    })
+
+    const boomRes = await router.request("/boom")
+    expect(boomRes.status).toBe(500)
+    expect(await boomRes.json()).toMatchObject({ message: "Internal Server Error" })
+  })
+
   it("requires DATABASE_URL in production env", () => {
     expect(() => parseEnv({ NODE_ENV: "production" })).toThrow("DATABASE_URL is required")
     const prod = parseEnv({
