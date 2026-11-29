@@ -10,8 +10,8 @@ export const ItemIdParamSchema = z.object({
 })
 
 export const ItemResponseSchema = createSelectSchema(items, {
-  id: z.uuid().openapi({ example: "0194f0c4-0000-7000-8000-000000000000" }),
-  name: z.string().openapi({ example: "Mechanical Keyboard" }),
+  id: (schema) => schema.openapi({ example: "0194f0c4-0000-7000-8000-000000000000" }),
+  name: (schema) => schema.openapi({ example: "Mechanical Keyboard" }),
   createdAt: z.iso.datetime().openapi({ example: "2026-11-24T00:00:00.000Z" }),
   updatedAt: z.iso.datetime().openapi({ example: "2026-11-24T00:00:00.000Z" }),
 }).openapi("Item")
@@ -35,6 +35,7 @@ export const UpdateItemDtoSchema = CreateItemDtoSchema.partial()
   .openapi("UpdateItemDto")
 
 export type ItemResponse = z.infer<typeof ItemResponseSchema>
+export type ItemListResponse = z.infer<typeof ItemListResponseSchema>
 export type CreateItemDto = z.infer<typeof CreateItemDtoSchema>
 export type UpdateItemDto = z.infer<typeof UpdateItemDtoSchema>
 

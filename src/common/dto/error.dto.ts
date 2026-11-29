@@ -16,3 +16,5 @@ export const ErrorResponseSchema = z
       .optional(),
   })
   .openapi("ErrorResponse")
+
+export type ErrorResponse = z.infer<typeof ErrorResponseSchema>

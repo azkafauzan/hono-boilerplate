@@ -37,7 +37,7 @@ export function createApp(options: AppModuleOptions = {}) {
     bearerFormat: "JWT",
   })
 
-  const db = options.db ?? createDb(env.DATABASE_URL)
+  const db = options.db ?? createDb(env.DATABASE_URL, logger)
 
   const routes = app
     .route("/health", createHealthModule())

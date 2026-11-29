@@ -12,9 +12,7 @@ export class ItemsService {
 
   async findById(id: string): Promise<ItemEntity> {
     const item = await this.itemsRepository.findById(id)
-    if (!item) {
-      throw new NotFoundException(`Item ${id} not found`)
-    }
+    if (!item) throw this.notFound(id)
     return item
   }
 
@@ -24,16 +22,16 @@ export class ItemsService {
 
   async update(id: string, dto: UpdateItemDto): Promise<ItemEntity> {
     const updated = await this.itemsRepository.update(id, dto)
-    if (!updated) {
-      throw new NotFoundException(`Item ${id} not found`)
-    }
+    if (!updated) throw this.notFound(id)
     return updated
   }
 
-  async remove(id: string): Promise<void> {
+  async delete(id: string): Promise<void> {
     const deleted = await this.itemsRepository.delete(id)
-    if (!deleted) {
-      throw new NotFoundException(`Item ${id} not found`)
-    }
+    if (!deleted) throw this.notFound(id)
+  }
+
+  private notFound(id: string) {
+    return new NotFoundException(`Item ${id} not found`)
   }
 }

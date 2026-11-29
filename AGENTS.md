@@ -47,7 +47,7 @@ src/
         └── <feature>.module.ts           # Module factory wiring repository, service, and controller
 
 test/
-├── helper/                               # Shared test helpers (createTestApp, createTestDb, cleanupTestDb)
+├── helper/                               # Shared test helpers (createTestApp, useTestDb, createTestDb, cleanupTestDb)
 ├── integration/                          # Module, service, config, and guard tests (*.test.ts)
 └── e2e/                                  # Full-app HTTP pipeline tests (*.e2e.test.ts)
 ```
@@ -82,6 +82,8 @@ test/
 ## Commands
 
 - `bun run dev` — start the development server with hot reload
+- `bun run build` — bundle the app for Bun into `dist/`
+- `bun run start` — run the server without hot reload
 - `bun run typecheck` — run strict TypeScript type checking (`tsc --noEmit`)
 - `bun run lint` / `bun run lint:fix` — check or auto-fix formatting and lint rules with Biome
 - `bun test` — run all integration and E2E tests via `app.request()`
@@ -93,9 +95,9 @@ test/
 - Place all tests in the root `test/` directory (never co-locate `*.test.ts` files inside `src/`):
   - `test/integration/*.test.ts` for module, service, config, and guard tests
   - `test/e2e/*.e2e.test.ts` for end-to-end HTTP tests through `createApp()`
-  - `test/helper/` for shared app and PostgreSQL database helpers (`createTestDb`, `cleanupTestDb`)
+  - `test/helper/` for shared app and PostgreSQL database helpers (`useTestDb`, `createTestDb`, `cleanupTestDb`)
 - Use `bun:test` and Hono's `app.request()` for HTTP tests — do not spin up an HTTP server in tests.
-- Connect DB-backed tests to PostgreSQL via `createTestDb()` / `createTestApp()` and clear test rows in `beforeEach`/`afterEach` via `cleanupTestDb(db)` (and close pools with `db.$client.end()` in `afterAll`).
+- Connect DB-backed tests to PostgreSQL via `useTestDb()` (which wraps `createTestDb()`, `beforeEach`/`afterEach` `cleanupTestDb`, and `afterAll` `db.$client.end()`) and `createTestApp({ db })`.
 - Run `bun run typecheck`, `bun run lint`, and `bun test` before finishing any task.
 
 ## Things to Avoid

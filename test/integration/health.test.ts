@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test"
+import type { HealthResponse } from "@/modules/health/health.dto"
 import { createHealthModule } from "@/modules/health/health.module"
 import { HealthService } from "@/modules/health/health.service"
 
@@ -17,11 +18,7 @@ describe("HealthModule", () => {
     const res = await healthModule.request("/")
 
     expect(res.status).toBe(200)
-    const body = (await res.json()) as {
-      status: string
-      uptime: number
-      timestamp: string
-    }
+    const body = (await res.json()) as HealthResponse
     expect(body.status).toBe("ok")
     expect(typeof body.uptime).toBe("number")
   })

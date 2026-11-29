@@ -15,10 +15,22 @@ export function createLoggingInterceptor(rootLogger: AppLogger) {
     createLogger: (c) => rootLogger.child({ requestId: c.get("requestId") }),
     skip: (c) => c.req.path === "/health",
     onResponse: (logger, c, elapsedMs) => {
-      logger.info(requestFields(c, elapsedMs), "request completed")
+      const fields = requestFields(c, elapsedMs)
+      if (c.res.status >= 500) {
+        logger.error(fields, "request completed")
+      } else if (c.res.status >= 400) {
+        logger.warn(fields, "request completed")
+      } else {
+        logger.info(fields, "request completed")
+      }
     },
     onError: (logger, err, c, elapsedMs) => {
-      logger.error({ err, ...requestFields(c, elapsedMs) }, "request failed")
+      const fields = requestFields(c, elapsedMs)
+      if (c.res.status >= 500) {
+        logger.error({ err, ...fields }, "request failed")
+      } else {
+        logger.warn({ err: { name: err.name, message: err.message }, ...fields }, "request failed")
+      }
     },
   })
 }

@@ -1,6 +1,5 @@
 import { createRoute } from "@hono/zod-openapi"
-import { ErrorResponseSchema } from "@/common/dto/error.dto"
-import { createRouter, jsonResponse } from "@/common/router"
+import { createRouter, errorResponse, jsonBody, jsonResponse } from "@/common/router"
 import {
   CreateItemDtoSchema,
   ItemIdParamSchema,
@@ -31,8 +30,8 @@ const getItemRoute = createRoute({
   },
   responses: {
     200: jsonResponse(ItemResponseSchema, "Item found"),
-    400: jsonResponse(ErrorResponseSchema, "Invalid item ID"),
-    404: jsonResponse(ErrorResponseSchema, "Item not found"),
+    400: errorResponse("Invalid item ID"),
+    404: errorResponse("Item not found"),
   },
 })
 
@@ -42,14 +41,11 @@ const createItemRoute = createRoute({
   tags: ["Items"],
   summary: "Create a new item",
   request: {
-    body: {
-      required: true,
-      content: { "application/json": { schema: CreateItemDtoSchema } },
-    },
+    body: jsonBody(CreateItemDtoSchema),
   },
   responses: {
     201: jsonResponse(ItemResponseSchema, "Item created"),
-    400: jsonResponse(ErrorResponseSchema, "Validation failed"),
+    400: errorResponse("Validation failed"),
   },
 })
 
@@ -60,15 +56,12 @@ const updateItemRoute = createRoute({
   summary: "Update an existing item",
   request: {
     params: ItemIdParamSchema,
-    body: {
-      required: true,
-      content: { "application/json": { schema: UpdateItemDtoSchema } },
-    },
+    body: jsonBody(UpdateItemDtoSchema),
   },
   responses: {
     200: jsonResponse(ItemResponseSchema, "Item updated"),
-    400: jsonResponse(ErrorResponseSchema, "Validation failed"),
-    404: jsonResponse(ErrorResponseSchema, "Item not found"),
+    400: errorResponse("Validation failed"),
+    404: errorResponse("Item not found"),
   },
 })
 
@@ -84,8 +77,8 @@ const deleteItemRoute = createRoute({
     204: {
       description: "Item deleted",
     },
-    400: jsonResponse(ErrorResponseSchema, "Invalid item ID"),
-    404: jsonResponse(ErrorResponseSchema, "Item not found"),
+    400: errorResponse("Invalid item ID"),
+    404: errorResponse("Item not found"),
   },
 })
 
@@ -113,7 +106,7 @@ export function createItemsController(itemsService: ItemsService) {
     })
     .openapi(deleteItemRoute, async (c) => {
       const { id } = c.req.valid("param")
-      await itemsService.remove(id)
+      await itemsService.delete(id)
       return c.body(null, 204)
     })
 }

@@ -1,21 +1,21 @@
 import { describe, expect, it } from "bun:test"
+import type { ErrorResponse } from "@/common/dto/error.dto"
 import { parseEnv } from "@/config/env"
+import type { HealthResponse } from "@/modules/health/health.dto"
 import { createTestApp } from "../helper/create-test-app"
 
 describe("App E2E", () => {
-  it("responds 200 on GET /health", async () => {
-    const app = createTestApp()
+  const defaultApp = createTestApp()
 
-    const res = await app.request("/health")
+  it("responds 200 on GET /health", async () => {
+    const res = await defaultApp.request("/health")
     expect(res.status).toBe(200)
-    const body = (await res.json()) as { status: string; uptime: number; timestamp: string }
+    const body = (await res.json()) as HealthResponse
     expect(body.status).toBe("ok")
   })
 
   it("serves OpenAPI 3.1 document at /doc and Swagger UI at /docs", async () => {
-    const app = createTestApp()
-
-    const docRes = await app.request("/doc")
+    const docRes = await defaultApp.request("/doc")
     expect(docRes.status).toBe(200)
     const doc = (await docRes.json()) as {
       openapi: string
@@ -25,23 +25,17 @@ describe("App E2E", () => {
     expect(doc.paths["/health"]).toBeDefined()
     expect(doc.paths["/api/v1/items"]).toBeDefined()
 
-    const docsRes = await app.request("/docs")
+    const docsRes = await defaultApp.request("/docs")
     expect(docsRes.status).toBe(200)
     expect(await docsRes.text()).toContain("swagger-ui")
   })
 
   it("returns standardized 404 JSON and X-Request-Id header for unknown routes", async () => {
-    const app = createTestApp()
-
-    const res = await app.request("/does-not-exist")
+    const res = await defaultApp.request("/does-not-exist")
     expect(res.status).toBe(404)
     expect(res.headers.get("x-request-id")).toBeTruthy()
 
-    const body = (await res.json()) as {
-      statusCode: number
-      error: string
-      requestId?: string
-    }
+    const body = (await res.json()) as ErrorResponse
     expect(body.statusCode).toBe(404)
     expect(body.error).toBe("Not Found")
     expect(body.requestId).toBeTruthy()

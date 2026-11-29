@@ -2,6 +2,8 @@ import { createMiddleware } from "hono/factory"
 import { UnauthorizedException } from "@/common/exceptions/http.exception"
 import type { AppEnv } from "@/common/types"
 
+const BEARER_PATTERN = /^Bearer\s+(\S+)$/i
+
 export type TokenVerifier = (token: string) => boolean | Promise<boolean>
 
 /**
@@ -9,13 +11,12 @@ export type TokenVerifier = (token: string) => boolean | Promise<boolean>
  */
 export function createBearerAuthGuard(verifyToken: TokenVerifier) {
   return createMiddleware<AppEnv>(async (c, next) => {
-    const header = c.req.header("authorization")
-    if (!header?.startsWith("Bearer ")) {
+    const token = c.req.header("authorization")?.trim().match(BEARER_PATTERN)?.[1]
+    if (!token) {
       throw new UnauthorizedException("Missing or invalid Authorization header")
     }
 
-    const token = header.slice("Bearer ".length).trim()
-    if (!token || !(await verifyToken(token))) {
+    if (!(await verifyToken(token))) {
       throw new UnauthorizedException("Invalid or expired token")
     }
 

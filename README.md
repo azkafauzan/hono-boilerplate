@@ -38,7 +38,7 @@ Boilerplate REST API dengan **Hono** dan **Bun** yang mengadopsi arsitektur modu
 │       ├── health/               # Contoh modul sederhana tanpa database (GET /health)
 │       └── items/                # Contoh modul CRUD lengkap (id, name, createdAt, updatedAt)
 └── test/
-    ├── helper/                   # Helper test aplikasi & database (`createTestDb`, `cleanupTestDb`)
+    ├── helper/                   # Helper test aplikasi & database (`useTestDb`, `createTestDb`, `cleanupTestDb`)
     ├── integration/              # Test per modul, service, config, dan guard (*.test.ts)
     └── e2e/                      # Test alur HTTP lengkap melalui createApp() (*.e2e.test.ts)
 ```
@@ -81,6 +81,7 @@ Boilerplate REST API dengan **Hono** dan **Bun** yang mengadopsi arsitektur modu
 | Perintah                   | Kegunaan                                                      |
 | -------------------------- | ------------------------------------------------------------- |
 | `bun run dev`              | Menjalankan server development dengan hot reload              |
+| `bun run build`            | Membundle aplikasi untuk runtime Bun ke folder `dist/`        |
 | `bun run start`            | Menjalankan server tanpa hot reload                           |
 | `bun run typecheck`        | Mengecek tipe TypeScript secara ketat (`tsc --noEmit`)        |
 | `bun run lint`             | Mengecek kerapian kode & aturan lint dengan Biome             |

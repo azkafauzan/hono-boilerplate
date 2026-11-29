@@ -34,10 +34,9 @@ function parseCorsOrigin(raw: string): string | string[] | null {
     }
   }
 
-  const unique = Array.from(new Set(normalized))
-  const first = unique[0]
-  if (unique.length === 1 && first !== undefined) return first
-  return unique
+  const [first, ...rest] = new Set(normalized)
+  if (first === undefined) return null
+  return rest.length === 0 ? first : [first, ...rest]
 }
 
 const envSchema = z
@@ -47,40 +46,52 @@ const envSchema = z
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
-    DATABASE_URL: z.string().min(1).optional(),
+    DATABASE_URL: z.string().trim().min(1).optional(),
     CORS_ORIGIN: z.string().optional(),
   })
-  .superRefine((data, ctx) => {
+  .transform((data, ctx) => {
+    let hasError = false
+
     if (data.NODE_ENV === "production" && !data.DATABASE_URL) {
       ctx.addIssue({
         code: "custom",
         path: ["DATABASE_URL"],
         message: "DATABASE_URL is required in production",
       })
+      hasError = true
     }
+
+    let corsOrigin: string | string[] = DEFAULT_DEV_CORS_ORIGIN
     if (data.NODE_ENV === "production" && data.CORS_ORIGIN === undefined) {
       ctx.addIssue({
         code: "custom",
         path: ["CORS_ORIGIN"],
         message: "CORS_ORIGIN is required in production",
       })
-    } else if (data.CORS_ORIGIN !== undefined && parseCorsOrigin(data.CORS_ORIGIN) === null) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["CORS_ORIGIN"],
-        message:
-          'CORS_ORIGIN must be "*" or a comma-separated list of valid http(s) origins without paths',
-      })
+      hasError = true
+    } else if (data.CORS_ORIGIN !== undefined) {
+      const parsedOrigin = parseCorsOrigin(data.CORS_ORIGIN)
+      if (parsedOrigin === null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["CORS_ORIGIN"],
+          message:
+            'CORS_ORIGIN must be "*" or a comma-separated list of valid http(s) origins without paths',
+        })
+        hasError = true
+      } else {
+        corsOrigin = parsedOrigin
+      }
+    }
+
+    if (hasError) return z.NEVER
+
+    return {
+      ...data,
+      DATABASE_URL: data.DATABASE_URL ?? DEFAULT_DEV_DATABASE_URL,
+      CORS_ORIGIN: corsOrigin,
     }
   })
-  .transform((data) => ({
-    ...data,
-    DATABASE_URL: data.DATABASE_URL ?? DEFAULT_DEV_DATABASE_URL,
-    CORS_ORIGIN:
-      data.CORS_ORIGIN !== undefined
-        ? (parseCorsOrigin(data.CORS_ORIGIN) ?? DEFAULT_DEV_CORS_ORIGIN)
-        : DEFAULT_DEV_CORS_ORIGIN,
-  }))
 
 export type Env = z.infer<typeof envSchema>
 

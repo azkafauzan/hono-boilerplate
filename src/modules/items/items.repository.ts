@@ -32,11 +32,7 @@ export class DrizzleItemsRepository implements ItemsRepository {
   }
 
   async update(id: string, data: UpdateItemDto): Promise<ItemEntity | undefined> {
-    const [updated] = await this.db
-      .update(items)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(items.id, id))
-      .returning()
+    const [updated] = await this.db.update(items).set(data).where(eq(items.id, id)).returning()
     return updated
   }
 

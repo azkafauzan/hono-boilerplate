@@ -1,24 +1,12 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test"
+import { describe, expect, it } from "bun:test"
 import { NotFoundException } from "@/common/exceptions/http.exception"
 import { DrizzleItemsRepository } from "@/modules/items/items.repository"
 import { ItemsService } from "@/modules/items/items.service"
-import { cleanupTestDb, createTestDb } from "../helper/db"
+import { useTestDb } from "../helper/db"
 
 describe("ItemsService", () => {
-  const db = createTestDb()
+  const db = useTestDb()
   const service = new ItemsService(new DrizzleItemsRepository(db))
-
-  beforeEach(async () => {
-    await cleanupTestDb(db)
-  })
-
-  afterEach(async () => {
-    await cleanupTestDb(db)
-  })
-
-  afterAll(async () => {
-    await db.$client.end()
-  })
 
   it("creates, updates, deletes, and retrieves items", async () => {
     const created = await service.create({ name: "Mechanical Keyboard" })
@@ -27,8 +15,9 @@ describe("ItemsService", () => {
 
     const updated = await service.update(created.id, { name: "Wireless Mouse" })
     expect(updated.name).toBe("Wireless Mouse")
+    expect(updated.updatedAt.getTime()).toBeGreaterThanOrEqual(created.updatedAt.getTime())
 
-    await service.remove(created.id)
+    await service.delete(created.id)
     await expect(service.findById(created.id)).rejects.toBeInstanceOf(NotFoundException)
   })
 
@@ -40,7 +29,12 @@ describe("ItemsService", () => {
     expect(await service.findAll()).toHaveLength(2)
   })
 
-  it("throws NotFoundException for unknown item ID", async () => {
-    await expect(service.findById(crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundException)
+  it("throws NotFoundException for unknown item ID on get, update, and delete", async () => {
+    const unknownId = crypto.randomUUID()
+    await expect(service.findById(unknownId)).rejects.toBeInstanceOf(NotFoundException)
+    await expect(service.update(unknownId, { name: "Ghost" })).rejects.toBeInstanceOf(
+      NotFoundException,
+    )
+    await expect(service.delete(unknownId)).rejects.toBeInstanceOf(NotFoundException)
   })
 })
