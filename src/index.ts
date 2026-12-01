@@ -1,6 +1,9 @@
-import { createApp } from "@/app.module"
+import { Hono } from 'hono'
 
-const app = createApp()
+const app = new Hono()
 
-export type { AppType } from "@/app.module"
+app.get('/', (c) => {
+  return c.text('Hello Hono!')
+})
+
 export default app

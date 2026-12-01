@@ -1,11 +1,2 @@
 # deps
 node_modules/
-
-# env
-.env
-.env.local
-.env.*.local
-
-# build & test
-dist/
-coverage/
