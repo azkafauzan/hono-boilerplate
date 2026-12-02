@@ -36,7 +36,7 @@ coverage
 # nyc test coverage
 .nyc_output
 
-# Grunt intermediate storage (https://gruntjs.com/creating-plugins#storing-task-files)
+# Grunt intermediate storage (https://grunt.io/creating-plugins#storing-task-files)
 .grunt
 
 # Bower dependency directory (https://bower.io/)
@@ -113,3 +113,10 @@ dist
 
 # TernJS port file
 .tern-port
+
+# Graphify local cache & state (keep shared outputs tracked)
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
+!graphify-out/graph.json
+!graphify-out/graph.html
+!graphify-out/.graphify_labels.json
