@@ -1,16 +1,14 @@
 {
-  "compilerOptions": {
-    "target": "ESNext",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "paths": {
-      "@/*": ["./src/*"]
-    },
-    "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "noUncheckedIndexedAccess": true,
-    "types": ["bun"]
-  },
-  "include": ["src/**/*.ts", "test/**/*.ts", "drizzle.config.ts"]
+	"compilerOptions": {
+		"strict": true,
+		"noEmit": true,
+		"skipLibCheck": true,
+		"types": ["bun"],
+		"jsx": "react-jsx",
+		"jsxImportSource": "hono/jsx",
+		"paths": {
+			"@/*": ["./src/*"]
+		}
+	},
+	"include": ["src", "test", "drizzle.config.ts"]
 }

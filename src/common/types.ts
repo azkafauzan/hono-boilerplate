@@ -1,9 +1,10 @@
-import type { AppLogger } from "@/config/logger"
+import type { Logger } from "pino"
+
+export type AppLogger = Logger
 
 export type AppEnv = {
-  Variables: {
-    requestId: string
-    logger: AppLogger
-    authToken?: string
-  }
+	Variables: {
+		requestId: string
+		logger: AppLogger
+	}
 }

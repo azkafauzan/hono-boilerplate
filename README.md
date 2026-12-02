@@ -1,133 +1,153 @@
-# Hono Boilerplate
+# hono-boilerplate
 
-Boilerplate REST API dengan **Hono** dan **Bun** yang mengadopsi arsitektur modular ala **NestJS** (Controller, Service, Repository, Module, Guard, Interceptor, Exception Filter, dan DTO validation)—namun tetap ringan, type-safe penuh, dan tanpa decorator maupun `reflect-metadata`.
+A REST API starter built with Bun, Hono, Drizzle ORM, PostgreSQL, Zod, Pino, and Biome. It includes request ID tracking, structured JSON logging, 1 MiB body-size limiting, health/readiness endpoints, Zod request validation, versioned Drizzle migrations, PostgreSQL error mapping, and a sample `items` CRUD module.
 
-## Tech Stack
+## Requirements
 
-| Kebutuhan                | Library / Tool                                       |
-| ------------------------ | ---------------------------------------------------- |
-| Runtime & Test Runner    | [Bun](https://bun.sh/) (`bun run`, `bun test`)       |
-| HTTP Framework & OpenAPI | `hono`, `@hono/zod-openapi`, `@hono/swagger-ui`      |
-| Validasi & Schema        | `zod` (v4), `drizzle-zod`                            |
-| Database & ORM           | PostgreSQL (`pg`), `drizzle-orm`, `drizzle-kit`      |
-| Logging                  | `pino`, `@hono/structured-logger`, `hono/request-id` |
-| Linter & Formatter       | `@biomejs/biome`                                     |
+- Bun
+- PostgreSQL
 
-## Struktur Folder
+## Getting started
 
-```text
-├── src/
-│   ├── index.ts                  # Entrypoint aplikasi (menjalankan server via Bun)
-│   ├── app.module.ts             # Root module: middleware global, filter error, Swagger, dan mount fitur
-│   ├── config/
-│   │   ├── env.ts                # Validasi variabel environment saat startup dengan Zod
-│   │   └── logger.ts             # Konfigurasi logger Pino
-│   ├── db/
-│   │   ├── index.ts              # Koneksi PostgreSQL + Drizzle (lazy pool)
-│   │   ├── schema.ts             # Kumpulan export semua tabel Drizzle dari tiap modul
-│   │   └── zod.ts                # Helper drizzle-zod agar terhubung ke OpenAPI
-│   ├── common/
-│   │   ├── router.ts             # Pembuat router OpenAPIHono + format error validasi global
-│   │   ├── types.ts              # Tipe shared Context (requestId, logger, authToken)
-│   │   ├── dto/                  # Schema OpenAPI bersama (misal format error standar)
-│   │   ├── exceptions/           # Class error HTTP ala NestJS (NotFoundException, ConflictException, dll.)
-│   │   ├── filters/              # Global error & 404 handler agar format JSON selalu konsisten
-│   │   ├── guards/               # Middleware autentikasi/otorisasi (contoh: BearerAuthGuard)
-│   │   └── interceptors/         # Logging request/response otomatis per requestId
-│   └── modules/
-│       ├── health/               # Contoh modul sederhana tanpa database (GET /health)
-│       └── items/                # Contoh modul CRUD lengkap (id, name, createdAt, updatedAt)
-└── test/
-    ├── helper/                   # Helper test aplikasi & database (`useTestDb`, `createTestDb`, `cleanupTestDb`)
-    ├── integration/              # Test per modul, service, config, dan guard (*.test.ts)
-    └── e2e/                      # Test alur HTTP lengkap melalui createApp() (*.e2e.test.ts)
+Install dependencies:
+
+```sh
+bun install
 ```
 
-## Cara Menjalankan
+Copy `.env.example` to `.env` and set `DATABASE_URL` and `CORS_ORIGIN`:
 
-1. **Install dependency:**
+```sh
+cp .env.example .env
+```
+
+Apply the versioned Drizzle migrations to your PostgreSQL database:
+
+```sh
+bun run db:migrate
+```
+
+Start the development server with hot reload:
+
+```sh
+bun run dev
+```
+
+The server listens on `http://localhost:3000` by default (or the port set in `PORT`).
+
+## Production build
+
+Build the Bun server bundle and start it:
+
+```sh
+bun run build
+bun run start
+```
+
+## Database migrations
+
+Schema changes use versioned migrations committed under `drizzle/`:
+
+1. Update table definitions under `src/modules/<feature>/<feature>.schema.ts` and re-export them from `src/db/schema.ts`.
+2. Generate a new migration and inspect the generated SQL:
 
    ```sh
-   bun install
+   bun run db:generate
    ```
-
-2. **Siapkan environment variable:**
-
-   Salin `.env.example` menjadi `.env`, lalu sesuaikan nilai `DATABASE_URL` (PostgreSQL) dan `CORS_ORIGIN` (`*`, satu origin, atau beberapa origin dipisah koma; wajib diisi saat `NODE_ENV=production`):
+3. Verify migration history integrity:
 
    ```sh
-   cp .env.example .env
+   bun run db:check
    ```
-
-3. **Sinkronkan schema database (opsional jika memakai fitur database):**
+4. Apply migrations to the target database:
 
    ```sh
-   bun run db:push
+   bun run db:migrate
    ```
 
-4. **Jalankan server development (hot reload):**
+For rapid local prototyping only, `bun run db:push` pushes schema diffs directly without generating migration files. Always use versioned migrations (`db:generate` + `db:migrate`) for shared and production databases.
 
-   ```sh
-   bun run dev
-   ```
+## Environment variables
 
-5. **Buka dokumentasi API:**
-   - Swagger UI: `http://localhost:3000/docs`
-   - OpenAPI 3.1 JSON: `http://localhost:3000/doc`
-   - Health check: `http://localhost:3000/health`
+`src/common/env.ts` validates all variables with Zod at startup.
 
-## Daftar Perintah (Scripts)
+| Variable       | Required | Default       | Notes                                                                                 |
+| -------------- | -------- | ------------- | ------------------------------------------------------------------------------------- |
+| `PORT`         | No       | `3000`        | Integer between `1` and `65535`                                                       |
+| `NODE_ENV`     | No       | `development` | `development`, `production`, or `test`                                                |
+| `DATABASE_URL` | Yes      |               | PostgreSQL connection URL                                                             |
+| `CORS_ORIGIN`  | Yes      |               | Allowed CORS origin (non-empty; use explicit origins, never `*` with auth or cookies) |
+| `LOG_LEVEL`    | No       | `info`        | `debug`, `error`, `fatal`, `info`, `silent`, `trace`, or `warn`                       |
 
-| Perintah                   | Kegunaan                                                      |
-| -------------------------- | ------------------------------------------------------------- |
-| `bun run dev`              | Menjalankan server development dengan hot reload              |
-| `bun run build`            | Membundle aplikasi untuk runtime Bun ke folder `dist/`        |
-| `bun run start`            | Menjalankan server tanpa hot reload                           |
-| `bun run typecheck`        | Mengecek tipe TypeScript secara ketat (`tsc --noEmit`)        |
-| `bun run lint`             | Mengecek kerapian kode & aturan lint dengan Biome             |
-| `bun run lint:fix`         | Merapikan format & perbaikan lint otomatis dengan Biome       |
-| `bun test`                 | Menjalankan seluruh test (`integration` dan `e2e`)            |
-| `bun run test:integration` | Menjalankan test di folder `test/integration` saja            |
-| `bun run test:e2e`         | Menjalankan test di folder `test/e2e` saja                    |
-| `bun run db:generate`      | Membuat file migrasi SQL dari perubahan schema Drizzle        |
-| `bun run db:migrate`       | Menjalankan migrasi database                                  |
-| `bun run db:push`          | Mendorong perubahan schema langsung ke database (development) |
-| `bun run db:studio`        | Membuka Drizzle Studio untuk melihat isi database             |
+## Scripts
 
-## Alur Request & Arsitektur Modul
+- `bun run dev`: start the server with hot reload (`src/index.ts`)
+- `bun run build`: bundle `src/index.ts` for Bun (`dist/index.js`, keeping dependencies external)
+- `bun run start`: run the compiled bundle (`dist/index.js`)
+- `bun run typecheck`: run TypeScript type checking (`tsc --noEmit`)
+- `bun run lint`: run Biome lint, formatting, and import checks
+- `bun run lint:fix`: auto-fix Biome lint and formatting issues
+- `bun run test`: run the full Bun test suite with `NODE_ENV=test`
+- `bun run test:unit`: run pure unit tests in `test/unit/` (no database required)
+- `bun run db:generate`: generate a new versioned SQL migration from the Drizzle schema
+- `bun run db:migrate`: apply committed migrations in `drizzle/` to `DATABASE_URL`
+- `bun run db:check`: verify migration history integrity
+- `bun run db:push`: push schema directly to a local development database
 
-Setiap request HTTP melewati urutan yang terstruktur:
+## Endpoints
 
-1. **Middleware & Interceptor**: `secureHeaders` → `cors` → `requestId` → `loggingInterceptor` (mencatat durasi dan status request dengan `pino`).
-2. **Guard** _(opsional per route)_: Memeriksa hak akses/token sebelum handler dijalankan.
-3. **Validation Pipe**: `@hono/zod-openapi` memvalidasi `param`, `query`, `header`, dan `json` body otomatis. Jika tidak valid, `defaultHook` langsung mengembalikan error `400` dengan format JSON seragam.
-4. **Controller (`*.controller.ts`)**: Hanya membaca input yang sudah tervalidasi, memanggil Service, dan mengembalikan response JSON.
-5. **Service (`*.service.ts`)**: Berisi logika bisnis murni (tanpa menyentuh `Context` Hono) dan melempar semantic exception (`NotFoundException`, `ConflictException`, dll.) jika ada kesalahan bisnis.
-6. **Repository (`*.repository.ts`)**: Mengelola query Drizzle di balik interface. Saat `bun test` dijalankan, test langsung terhubung ke PostgreSQL dan data uji otomatis dibersihkan kembali setelah tiap test lewat `cleanupTestDb` di `test/helper/db.ts`.
-7. **Exception Filter**: `app.onError` dan `app.notFound` menangkap semua error (HTTPException, ZodError, maupun error kode PostgreSQL seperti `23505` duplicate key) menjadi format JSON konsisten:
+| Method   | Path         | Description                                                                        |
+| -------- | ------------ | ---------------------------------------------------------------------------------- |
+| `GET`    | `/`          | Returns `Hello Hono!`                                                              |
+| `GET`    | `/health`    | Liveness check; returns `200` `{ "status": "ok" }` without touching the database   |
+| `GET`    | `/ready`     | Readiness check (`SELECT 1`); returns `200` `{ "status": "ok" }` or `503`          |
+| `GET`    | `/items`     | List all items ordered by `id`                                                     |
+| `POST`   | `/items`     | Create an item (`{ "name": "..." }`, at least 3 trimmed characters); returns `201` |
+| `GET`    | `/items/:id` | Fetch one item by positive integer `id`                                            |
+| `PATCH`  | `/items/:id` | Update an item (at least one field required)                                       |
+| `DELETE` | `/items/:id` | Delete an item; returns `204`                                                      |
 
-   ```json
-   {
-     "statusCode": 400,
-     "error": "Bad Request",
-     "message": "Validation failed",
-     "requestId": "...",
-     "details": [{ "path": "name", "message": "Too small: expected string to have >=1 characters" }]
-   }
-   ```
+Request bodies larger than `1 MiB` are rejected with `413` (`"Payload Too Large"`). Error responses return JSON with `error` and `requestId`. Validation errors (`400`) include an `issues` array of `{ path, message }` entries. PostgreSQL error codes `23505`, `23503`, `22P02`, and `22003` map to `409` or `400` in `src/errors/pg.error.ts`. In `production`, unexpected `500` errors return `"Internal Server Error"` without the underlying error message.
 
-## Cara Menambah Modul Fitur Baru
+## Project structure
 
-Misalkan ingin membuat modul `posts`:
+```text
+.github/workflows/
+  ci.yml                # GitHub Actions CI (lint, typecheck, db:check, build, db:migrate, test)
+drizzle/                # Committed versioned SQL migrations and snapshots
+src/
+  app.ts                # Hono app, global middleware, health/ready routes, and error handlers
+  index.ts              # Bun server entrypoint (port and app.fetch)
+  common/               # Env validation, Pino logger options, AppEnv types, validationHook
+  db/                   # pg Pool, Drizzle client, timestamp helpers, schema barrel
+  errors/               # PostgreSQL error mapper and global 404/error handlers
+  modules/
+    items/              # Sample feature: items.schema.ts, items.service.ts, items.controller.ts
+test/
+  helper/               # Shared DB cleanup helper (useTestDb) and non-test DB safety guard
+  unit/                 # Unit tests with no database dependency
+  integrations/         # Schema and service integration tests
+  e2e/                  # HTTP route tests using app.request()
+```
 
-1. Buat folder `src/modules/posts/` berisi:
-   - `posts.entity.ts` (jika butuh tabel PostgreSQL, lalu re-export di `src/db/schema.ts`)
-   - `posts.dto.ts` (schema request/response dengan `z` dari `@hono/zod-openapi` dan `@/db/zod`)
-   - `posts.repository.ts` (interface + implementasi Drizzle)
-   - `posts.service.ts` (logika bisnis dengan dependency injection lewat constructor)
-   - `posts.controller.ts` (definisi route `createRoute` + `createRouter()` dari `@/common/router`)
-   - `posts.module.ts` (merakit repository, service, dan controller)
-2. Gunakan import alias `@/` (mengarah ke `src/`, misalnya `@/common/router`) untuk import lintas folder di `src/` maupun `test/`.
-3. Daftarkan modul di `src/app.module.ts` dengan `.route("/api/v1/posts", postsModule)`.
-4. Tambahkan test modulnya di `test/integration/posts.test.ts` dan test alur HTTP lengkapnya di `test/e2e/posts.e2e.test.ts`.
-5. Jalankan `bun run typecheck`, `bun run lint`, dan `bun test` untuk memastikan semuanya aman.
+## Testing
+
+Run pure unit tests without a database:
+
+```sh
+bun run test:unit
+```
+
+To run the full test suite (including PostgreSQL integration and e2e tests), create a dedicated test database (for example `app_test`), point `.env.test` at it, apply migrations, and run `bun run test`:
+
+```sh
+# .env.test
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/app_test
+```
+
+```sh
+NODE_ENV=test bun run db:migrate
+bun run test
+```
+
+`useTestDb()` / `cleanupItems()` refuses to delete rows unless `NODE_ENV=test` **and** the database name in `DATABASE_URL` includes a `test` segment (such as `test`, `app_test`, or `my-app-test`). Running with `NODE_ENV=test` also silences Pino logs and enables `allowExitOnIdle` on the `pg` pool.

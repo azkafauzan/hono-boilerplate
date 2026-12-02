@@ -1,6 +1,7 @@
-import { createApp } from "@/app.module"
+import app from "@/app"
+import env from "@/common/env"
 
-const app = createApp()
-
-export type { AppType } from "@/app.module"
-export default app
+export default {
+	port: env.PORT,
+	fetch: app.fetch,
+}

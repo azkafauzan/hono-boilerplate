@@ -1,14 +1,14 @@
 import { drizzle } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
-import type { AppLogger } from "@/config/logger"
-import * as schema from "./schema"
+import env from "@/common/env"
+import { logger } from "@/common/logger"
 
-export function createDb(connectionString: string, logger?: AppLogger) {
-  const pool = new Pool({ connectionString })
-  pool.on("error", (err) => {
-    logger?.error({ err }, "Unexpected PostgreSQL pool error")
-  })
-  return drizzle({ client: pool, schema })
-}
-
-export type Database = ReturnType<typeof createDb>
+const pool = new Pool({
+	connectionString: env.DATABASE_URL,
+	allowExitOnIdle: env.NODE_ENV === "test",
+	connectionTimeoutMillis: 5_000,
+})
+pool.on("error", (err) => {
+	logger.error({ err }, "Unexpected PostgreSQL pool error")
+})
+export const db = drizzle({ client: pool })

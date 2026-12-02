@@ -1,37 +1,49 @@
-import { NotFoundException } from "@/common/exceptions/http.exception"
-import type { CreateItemDto, UpdateItemDto } from "./items.dto"
-import type { ItemEntity } from "./items.entity"
-import type { ItemsRepository } from "./items.repository"
+import { asc, eq } from "drizzle-orm"
+import { HTTPException } from "hono/http-exception"
+import { db } from "@/db"
+import {
+	type Items,
+	items,
+	type NewItems,
+	type UpdateItems,
+} from "./items.schema"
 
-export class ItemsService {
-  constructor(private readonly itemsRepository: ItemsRepository) {}
-
-  async findAll(): Promise<ItemEntity[]> {
-    return this.itemsRepository.findAll()
-  }
-
-  async findById(id: string): Promise<ItemEntity> {
-    const item = await this.itemsRepository.findById(id)
-    if (!item) throw this.notFound(id)
-    return item
-  }
-
-  async create(dto: CreateItemDto): Promise<ItemEntity> {
-    return this.itemsRepository.create(dto)
-  }
-
-  async update(id: string, dto: UpdateItemDto): Promise<ItemEntity> {
-    const updated = await this.itemsRepository.update(id, dto)
-    if (!updated) throw this.notFound(id)
-    return updated
-  }
-
-  async delete(id: string): Promise<void> {
-    const deleted = await this.itemsRepository.delete(id)
-    if (!deleted) throw this.notFound(id)
-  }
-
-  private notFound(id: string) {
-    return new NotFoundException(`Item ${id} not found`)
-  }
+export const itemsService = {
+	async create(request: NewItems): Promise<Items> {
+		const [item] = await db.insert(items).values(request).returning()
+		if (!item) {
+			throw new HTTPException(500, { message: "Failed to create item" })
+		}
+		return item
+	},
+	async get(): Promise<Items[]> {
+		return db.select().from(items).orderBy(asc(items.id))
+	},
+	async getById(id: number): Promise<Items> {
+		const [item] = await db.select().from(items).where(eq(items.id, id))
+		if (!item) {
+			throw new HTTPException(404, { message: `Item ${id} not found` })
+		}
+		return item
+	},
+	async update(id: number, request: UpdateItems): Promise<Items> {
+		const [item] = await db
+			.update(items)
+			.set(request)
+			.where(eq(items.id, id))
+			.returning()
+		if (!item) {
+			throw new HTTPException(404, { message: `Item ${id} not found` })
+		}
+		return item
+	},
+	async delete(id: number): Promise<void> {
+		const [item] = await db
+			.delete(items)
+			.where(eq(items.id, id))
+			.returning({ id: items.id })
+		if (!item) {
+			throw new HTTPException(404, { message: `Item ${id} not found` })
+		}
+	},
 }

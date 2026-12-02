@@ -1,108 +1,81 @@
 ## Overview
 
-This repository is a NestJS-inspired modular HTTP API boilerplate built with Hono, Bun, TypeScript, Drizzle ORM (PostgreSQL), Zod OpenAPI, Swagger UI, and Pino. This file instructs AI coding agents on the architecture, conventions, commands, and constraints to follow when modifying or extending the codebase.
-
-## Agent Skills
-
-- Always read and follow the `hono` skill (`.agents/skills/hono/SKILL.md`) for Hono routing, middleware, validation, testing, and RPC patterns.
-- Always read and follow the `ponytail` skill (`.agents/skills/ponytail/SKILL.md`) on every coding task to keep solutions minimal, direct, and free of unnecessary abstractions or bloat.
+`hono-boilerplate` is a REST API boilerplate built with Bun, Hono, Drizzle ORM, PostgreSQL, Zod, Pino, and Biome. This file defines the mandatory rules, conventions, and project layout that AI coding agents must follow when working in this repository.
 
 ## Tech Stack
 
-- **Runtime & Test Runner**: Bun (`bun run`, `bun test`)
-- **Language**: TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`)
-- **HTTP & OpenAPI**: `hono`, `@hono/zod-openapi`, `@hono/swagger-ui`, `zod` (v4)
-- **Database & ORM**: PostgreSQL (`pg`), `drizzle-orm`, `drizzle-zod`, `drizzle-kit`
-- **Logging**: `pino` with `@hono/structured-logger` and `hono/request-id`
-- **Linting & Formatting**: `@biomejs/biome`
+- **Runtime & Test Runner**: Bun
+- **Web Framework**: Hono (`hono`, `@hono/zod-validator`, `@hono/structured-logger`)
+- **Language**: TypeScript with `"strict": true` and `"skipLibCheck": true` (`tsconfig.json`)
+- **Database**: PostgreSQL via `pg` and Drizzle ORM (`drizzle-orm/node-postgres`, `drizzle-orm/zod`, `drizzle-kit`)
+- **Validation**: Zod v4 (`zod`)
+- **Logging**: Pino (`pino`)
+- **Linter & Formatter**: Biome (`biome.json`)
+
+## Workflow & Coding Rules
+
+- **Always use the `ponytail` skill**: Read and follow `.agents/skills/ponytail/SKILL.md` (default `full` level) for every coding task in this repository. Ship the smallest complete change that solves the task; never add speculative abstractions, wrappers, options, or "for later" code; prefer deletion over addition; never cut trust-boundary validation, error handling, or security; leave a small test for new non-trivial logic; and end your final reply with 1-2 lines stating what was skipped or unchecked and any risk.
+- **Use the `drizzle` skill for Drizzle tasks**: Read and follow `.agents/skills/drizzle/SKILL.md` whenever working with Drizzle ORM schemas, queries, `drizzle.config.ts`, or `drizzle-kit` migrations. Commit generated migrations in `drizzle/` (do not hand-edit `snapshot.json`).
+- **Use the `hono` skill for Hono tasks**: Read and follow `.agents/skills/hono/SKILL.md` whenever working with Hono APIs, routing, middleware, validation, or testing. Use Hono CLI against `src/app.ts` with `NODE_ENV=test bun x hono request <path> src/app.ts --runtime bun` (and `NODE_ENV=test node --env-file=.env ./node_modules/.bin/hono routes -e pino -e pg src/app.ts` for route inspection), and consult `https://hono.dev/llms-full.txt` for Hono documentation.
+- Use `@/*` path aliases (`./src/*`) for cross-directory imports and `./` for same-directory imports.
+- Follow Biome formatting rules (tab indentation, double quotes, semicolons as needed, organized imports) and run `bun run lint` and `bun run typecheck` before finishing.
+- Organize each domain feature under `src/modules/<feature>/` using `<feature>.schema.ts`, `<feature>.service.ts`, and `<feature>.controller.ts`.
+- Re-export every new Drizzle table schema from `src/db/schema.ts` and reuse `timestamps` from `src/db/helper.ts`.
+- Pass `validationHook` from `@/common/validator` to `zValidator` so Zod validation failures flow into the global `errorHandler`.
+- Throw `HTTPException` from services for expected HTTP errors (such as `404`), and let `src/errors/error-handler.ts` and `src/errors/pg.error.ts` format all error responses with `requestId`.
+- Register global middleware (`secureHeaders`, `cors`, `requestId`, `structuredLogger`, `bodyLimit`), health/readiness endpoints (`/health`, `/ready`), and module routers in `src/app.ts`; keep `src/index.ts` strictly as the Bun server entrypoint exporting `port` and `fetch`.
+- Validate all runtime environment variables in `src/common/env.ts` with Zod before use (`drizzle.config.ts` intentionally reads `process.env.DATABASE_URL` directly so schema-only commands like `db:generate` and `db:check` run without app runtime env vars).
 
 ## Project Structure
 
 ```text
+.github/workflows/
+  ci.yml                # GitHub Actions CI (lint, typecheck, db:check, build, db:migrate, test)
+drizzle/                # Versioned Drizzle SQL migrations and snapshots
 src/
-├── index.ts                              # Runtime entrypoint (default export app + AppType)
-├── app.module.ts                         # Root module wiring middleware, filters, docs, and feature modules
-├── config/
-│   ├── env.ts                            # Zod-validated environment configuration (parseEnv)
-│   └── logger.ts                         # Root Pino logger factory
-├── db/
-│   ├── index.ts                          # Lazy Drizzle + pg.Pool factory (createDb)
-│   ├── schema.ts                         # Central Drizzle schema barrel (re-export all module entities)
-│   └── zod.ts                            # drizzle-zod factory bound to @hono/zod-openapi's extended z
-├── common/
-│   ├── types.ts                          # Shared AppEnv (Context variables)
-│   ├── router.ts                         # createRouter() -> OpenAPIHono with global ValidationPipe hook
-│   ├── dto/error.dto.ts                  # Shared OpenAPI error response schema
-│   ├── exceptions/http.exception.ts      # NestJS-style HTTP exceptions extending Hono HTTPException
-│   ├── filters/http-exception.filter.ts  # Global app.onError and app.notFound JSON filters
-│   ├── guards/bearer-auth.guard.ts       # Reusable Guard middleware pattern (createMiddleware)
-│   └── interceptors/logging.interceptor.ts # Structured request/error logging middleware
-└── modules/
-    └── <feature>/
-        ├── <feature>.entity.ts           # Drizzle pgTable definition & entity types (if DB-backed)
-        ├── <feature>.dto.ts              # Zod OpenAPI request/response schemas & response mappers
-        ├── <feature>.repository.ts       # Repository interface + Drizzle implementation
-        ├── <feature>.service.ts          # Pure business logic class (constructor-injected dependencies)
-        ├── <feature>.controller.ts       # OpenAPIHono route definitions & thin HTTP handlers
-        └── <feature>.module.ts           # Module factory wiring repository, service, and controller
-
+  app.ts                # Hono app, global middleware, /health, /ready, routes, error handlers
+  index.ts              # Bun server entrypoint (port + app.fetch)
+  common/               # env validation, pino logger options, AppEnv types, validationHook
+  db/                   # pg Pool + Drizzle instance, shared column helpers, schema barrel
+  errors/               # PostgreSQL error code mapper and global Hono error/404 handlers
+  modules/
+    items/              # Feature module: items.schema.ts, items.service.ts, items.controller.ts
 test/
-├── helper/                               # Shared test helpers (createTestApp, useTestDb, createTestDb, cleanupTestDb)
-├── integration/                          # Module, service, config, and guard tests (*.test.ts)
-└── e2e/                                  # Full-app HTTP pipeline tests (*.e2e.test.ts)
+  helper/               # Shared DB cleanup helpers (useTestDb) and test DB safety guard
+  unit/                 # Pure unit tests without database dependencies
+  integrations/         # Schema and service integration tests
+  e2e/                  # End-to-end HTTP tests via app.request()
 ```
-
-## Architecture & Module Conventions
-
-- Organize every new feature as a self-contained module under `src/modules/<feature>/` and mount it in `src/app.module.ts` via `.route(...)`.
-- Keep layers strictly separated:
-  - **Controllers** (`*.controller.ts`) handle only HTTP routing, OpenAPI route schemas (`createRoute`), extracting validated input (`c.req.valid(...)`), calling services, and returning typed responses with explicit status codes.
-  - **Services** (`*.service.ts`) contain business logic and throw semantic exceptions from `src/common/exceptions/http.exception.ts`. Never pass Hono's `Context` (`c`) into a service.
-  - **Repositories** (`*.repository.ts`) encapsulate all Drizzle queries behind an interface so services and HTTP routes remain testable without a live database.
-  - **Modules** (`*.module.ts`) wire dependencies explicitly via constructors/factories and return the mounted `OpenAPIHono` router.
-- Always create feature routers using `createRouter()` from `@/common/router` so every module shares `AppEnv` and the global Zod validation error format.
-- Always use the `@/*` path alias (mapped to `src/*` in `tsconfig.json`) for cross-directory imports across `src/` and `test/`, and keep same-directory imports relative (`./*`).
-- Always chain `.openapi(...)` and `.route(...)` calls so `AppType` preserves full Hono RPC (`hc<AppType>`) type inference.
-- Keep `src/index.ts` exporting `export default app` so both `bun run --hot src/index.ts` and `@hono/cli` work directly.
-
-## Request Pipeline & Error Handling
-
-- Preserve the global middleware order in `src/app.module.ts`: `secureHeaders()` -> `cors()` -> `requestId()` -> `createLoggingInterceptor(logger)`.
-- Implement route-level authorization checks as Hono `createMiddleware<AppEnv>` guards under `src/common/guards/` or the owning feature module, throwing `UnauthorizedException` or `ForbiddenException`.
-- Return errors using the uniform JSON envelope `{ statusCode, error, message, requestId, details? }` handled centrally by `createHttpExceptionFilter` and `notFoundFilter`.
-- Keep error logging exclusively in `@hono/structured-logger`'s `onError` hook. Never log errors again inside `createHttpExceptionFilter` (`app.onError`), or every error will be logged twice.
-
-## Database & Validation
-
-- Always re-export new Drizzle tables from `src/db/schema.ts` so Drizzle Kit and `createDb` discover them.
-- Always import `z` from `@hono/zod-openapi` (and `createSelectSchema` / `createInsertSchema` / `createUpdateSchema` from `src/db/zod.ts`) when defining DTOs so `.openapi()` metadata works across Zod v4 schemas.
-- Always read configuration through `parseEnv()` in `src/config/env.ts`; never scatter raw `process.env` reads across modules.
-- Always pass explicit status codes to `c.json(payload, 200)` in `.openapi()` handlers.
 
 ## Commands
 
+- `bun install` — install dependencies
 - `bun run dev` — start the development server with hot reload
-- `bun run build` — bundle the app for Bun into `dist/`
-- `bun run start` — run the server without hot reload
-- `bun run typecheck` — run strict TypeScript type checking (`tsc --noEmit`)
-- `bun run lint` / `bun run lint:fix` — check or auto-fix formatting and lint rules with Biome
-- `bun test` — run all integration and E2E tests via `app.request()`
-- `bun run test:integration` / `bun run test:e2e` — run integration or end-to-end tests separately
-- `bun run db:generate` / `bun run db:migrate` / `bun run db:push` / `bun run db:studio` — manage Drizzle PostgreSQL schemas and migrations
+- `bun run build` — build Bun production bundle (`dist/index.js`)
+- `bun run start` — start the compiled bundle (`dist/index.js`)
+- `bun run typecheck` — run `tsc --noEmit`
+- `bun run lint` — run Biome lint, formatting, and import checks
+- `bun run lint:fix` — auto-fix Biome formatting and lint issues
+- `bun run test` — run the full Bun test suite with `NODE_ENV=test`
+- `bun run test:unit` — run pure unit tests without a database
+- `bun run db:generate` — generate a new versioned Drizzle migration
+- `bun run db:migrate` — apply committed migrations to `DATABASE_URL`
+- `bun run db:check` — verify Drizzle migration history integrity
+- `bun run db:push` — push schema directly to a local development database
+
+## Environment Variables
+
+Define required variables in `.env` (see `.env.example` for the template; never commit secrets):
+
+- `PORT` — HTTP server port (default `3000`)
+- `NODE_ENV` — `development`, `production`, or `test` (default `development`)
+- `DATABASE_URL` — PostgreSQL connection URL (required)
+- `CORS_ORIGIN` — allowed CORS origin string (required, non-empty; avoid `*` with auth/cookies)
+- `LOG_LEVEL` — Pino log level (`debug`, `error`, `fatal`, `info`, `silent`, `trace`, `warn`; default `info`)
 
 ## Testing
 
-- Place all tests in the root `test/` directory (never co-locate `*.test.ts` files inside `src/`):
-  - `test/integration/*.test.ts` for module, service, config, and guard tests
-  - `test/e2e/*.e2e.test.ts` for end-to-end HTTP tests through `createApp()`
-  - `test/helper/` for shared app and PostgreSQL database helpers (`useTestDb`, `createTestDb`, `cleanupTestDb`)
-- Use `bun:test` and Hono's `app.request()` for HTTP tests — do not spin up an HTTP server in tests.
-- Connect DB-backed tests to PostgreSQL via `useTestDb()` (which wraps `createTestDb()`, `beforeEach`/`afterEach` `cleanupTestDb`, and `afterAll` `db.$client.end()`) and `createTestApp({ db })`.
-- Run `bun run typecheck`, `bun run lint`, and `bun test` before finishing any task.
-
-## Things to Avoid
-
-- Never introduce decorator-based DI containers or `reflect-metadata`; use explicit constructor/factory injection.
-- Never use `any` or silence TypeScript errors with `@ts-ignore`.
-- Never put Drizzle queries directly inside controllers.
-- Never log secrets, credentials, or raw authorization headers.
+- Place pure unit tests (no DB required) in `test/unit/`, schema/service integration tests in `test/integrations/`, and HTTP route tests in `test/e2e/`.
+- Import `app` from `@/app` (not `@/index`) and test endpoints using `app.request()`.
+- Call `useTestDb()` from `test/helper/db.ts` in suites that read or write PostgreSQL tables; `assertSafeTestDb` refuses to wipe any database unless `NODE_ENV=test` and the database name includes a `test` segment (e.g., `app_test` in `.env.test`).
+- Running with `NODE_ENV=test` silences Pino logs and enables `allowExitOnIdle` on the PostgreSQL pool.

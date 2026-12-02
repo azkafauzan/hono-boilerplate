@@ -1,1 +1,1 @@
-export * from "@/modules/items/items.entity"
+export * from "@/modules/items/items.schema"

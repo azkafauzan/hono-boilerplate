@@ -1,5 +1,4 @@
 ---
-
 name: hono
 description: Use when building Hono web applications or when the user asks about Hono APIs, routing, middleware, JSX, validation, testing, or streaming. TRIGGER when code imports from 'hono' or 'hono/*', or user mentions Hono. Use Hono CLI to inspect and test the app.
 ---
@@ -56,7 +55,7 @@ Notes:
 ### App Constructor
 
 ```ts
-import { Hono } from "hono"
+import { Hono } from 'hono'
 
 const app = new Hono()
 
@@ -71,47 +70,47 @@ const app = new Hono<AppEnv>()
 ### Routing Methods
 
 ```ts
-app.get("/path", handler)
-app.post("/path", handler)
-app.put("/path", handler)
-app.delete("/path", handler)
-app.patch("/path", handler)
-app.options("/path", handler)
-app.all("/path", handler) // all HTTP methods
-app.on("PURGE", "/path", handler) // custom method
-app.on(["PUT", "DELETE"], "/path", handler) // multiple methods
+app.get('/path', handler)
+app.post('/path', handler)
+app.put('/path', handler)
+app.delete('/path', handler)
+app.patch('/path', handler)
+app.options('/path', handler)
+app.all('/path', handler) // all HTTP methods
+app.on('PURGE', '/path', handler) // custom method
+app.on(['PUT', 'DELETE'], '/path', handler) // multiple methods
 ```
 
 ### Routing Patterns
 
 ```ts
 // Path parameters
-app.get("/user/:name", (c) => {
-  const name = c.req.param("name")
+app.get('/user/:name', (c) => {
+  const name = c.req.param('name')
   return c.json({ name })
 })
 
 // Multiple params
-app.get("/posts/:id/comments/:commentId", (c) => {
+app.get('/posts/:id/comments/:commentId', (c) => {
   const { id, commentId } = c.req.param()
 })
 
 // Optional parameters
-app.get("/api/animal/:type?", (c) => c.text("Animal!"))
+app.get('/api/animal/:type?', (c) => c.text('Animal!'))
 
 // Wildcards
-app.get("/wild/*/card", (c) => c.text("Wildcard"))
+app.get('/wild/*/card', (c) => c.text('Wildcard'))
 
 // Regexp constraints
-app.get("/post/:date{[0-9]+}/:title{[a-z]+}", (c) => {
+app.get('/post/:date{[0-9]+}/:title{[a-z]+}', (c) => {
   const { date, title } = c.req.param()
 })
 
 // Chained routes
 app
-  .get("/endpoint", (c) => c.text("GET"))
-  .post((c) => c.text("POST"))
-  .delete((c) => c.text("DELETE"))
+  .get('/endpoint', (c) => c.text('GET'))
+  .post((c) => c.text('POST'))
+  .delete((c) => c.text('DELETE'))
 ```
 
 ### Route Grouping
@@ -119,24 +118,24 @@ app
 ```ts
 // Using route()
 const api = new Hono()
-api.get("/users", (c) => c.json([]))
+api.get('/users', (c) => c.json([]))
 
 const app = new Hono()
-app.route("/api", api) // mounts at /api/users
+app.route('/api', api) // mounts at /api/users
 
 // Using basePath()
-const app = new Hono().basePath("/api")
-app.get("/users", (c) => c.json([])) // GET /api/users
+const app = new Hono().basePath('/api')
+app.get('/users', (c) => c.json([])) // GET /api/users
 ```
 
 ### Error Handling
 
 ```ts
-app.notFound((c) => c.json({ message: "Not Found" }, 404))
+app.notFound((c) => c.json({ message: 'Not Found' }, 404))
 
 app.onError((err, c) => {
   console.error(err)
-  return c.json({ message: "Internal Server Error" }, 500)
+  return c.json({ message: 'Internal Server Error' }, 500)
 })
 ```
 
@@ -147,12 +146,12 @@ app.onError((err, c) => {
 ### Response Methods
 
 ```ts
-c.text("Hello") // text/plain
-c.json({ message: "Hello" }) // application/json
-c.html("<h1>Hello</h1>") // text/html
-c.redirect("/new-path") // 302 redirect
-c.redirect("/new-path", 301) // 301 redirect
-c.body("raw body", 200, headers) // raw response
+c.text('Hello') // text/plain
+c.json({ message: 'Hello' }) // application/json
+c.html('<h1>Hello</h1>') // text/html
+c.redirect('/new-path') // 302 redirect
+c.redirect('/new-path', 301) // 301 redirect
+c.body('raw body', 200, headers) // raw response
 c.notFound() // 404 response
 ```
 
@@ -160,18 +159,18 @@ c.notFound() // 404 response
 
 ```ts
 c.status(201)
-c.header("X-Custom", "value")
-c.header("Cache-Control", "no-store")
+c.header('X-Custom', 'value')
+c.header('Cache-Control', 'no-store')
 ```
 
 ### Variables (request-scoped data)
 
 ```ts
 // In middleware
-c.set("user", { id: 1, name: "Alice" })
+c.set('user', { id: 1, name: 'Alice' })
 
 // In handler
-const user = c.get("user")
+const user = c.get('user')
 // or
 const user = c.var.user
 ```
@@ -184,17 +183,17 @@ Never write the `Bindings` type by hand: generate it, and rerun after every chan
 
 ```ts
 // cloudflare.config.ts
-import { bindings, defineConfig } from "cf/config"
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" }
+import { bindings, defineConfig } from 'cf/config'
+import * as entrypoint from './src/index.ts' with { type: 'cf-worker' }
 
 export default defineConfig({
   worker: {
-    name: "my-app",
-    compatibilityDate: "2026-10-06",
+    name: 'my-app',
+    compatibilityDate: '2026-10-06',
     entrypoint,
     env: {
       MY_KV: bindings.kv(),
-      MY_VAR: bindings.text("my-variable"),
+      MY_VAR: bindings.text('my-variable'),
     },
   },
 })
@@ -211,8 +210,8 @@ Scripts are `cf dev`, `cf build`, and `cf deploy`. Such a project has no wrangle
 ```ts
 const app = new Hono<{ Bindings: CloudflareBindings }>()
 
-app.get("/", async (c) => {
-  const value = await c.env.MY_KV.get("key")
+app.get('/', async (c) => {
+  const value = await c.env.MY_KV.get('key')
   const db = c.env.MY_DB
   c.executionCtx.waitUntil(promise)
 })
@@ -238,12 +237,12 @@ app.get('/', (c) => c.render(<h1>Hello</h1>))
 ## HonoRequest (c.req)
 
 ```ts
-c.req.param("id") // path parameter
+c.req.param('id') // path parameter
 c.req.param() // all path params as object
-c.req.query("page") // query string parameter
+c.req.query('page') // query string parameter
 c.req.query() // all query params; values are string | undefined
-c.req.queries("tags") // multiple values: ?tags=A&tags=B → ['A', 'B']
-c.req.header("Authorization") // request header
+c.req.queries('tags') // multiple values: ?tags=A&tags=B → ['A', 'B']
+c.req.header('Authorization') // request header
 c.req.header() // all headers (keys are lowercase)
 
 // Body parsing
@@ -255,10 +254,10 @@ await c.req.arrayBuffer() // parse as ArrayBuffer
 await c.req.blob() // parse as Blob
 
 // Validated data (used with validator middleware)
-c.req.valid("json")
-c.req.valid("query")
-c.req.valid("form")
-c.req.valid("param")
+c.req.valid('json')
+c.req.valid('query')
+c.req.valid('form')
+c.req.valid('param')
 
 // Properties
 c.req.url // full URL string
@@ -274,35 +273,35 @@ c.req.raw // underlying Request object
 ### Using Built-in Middleware
 
 ```ts
-import { cors } from "hono/cors"
-import { logger } from "hono/logger"
-import { basicAuth } from "hono/basic-auth"
-import { prettyJSON } from "hono/pretty-json"
-import { secureHeaders } from "hono/secure-headers"
-import { etag } from "hono/etag"
-import { compress } from "hono/compress"
-import { poweredBy } from "hono/powered-by"
-import { timing } from "hono/timing"
-import { cache } from "hono/cache"
-import { bearerAuth } from "hono/bearer-auth"
-import { jwt } from "hono/jwt"
-import { jwk } from "hono/jwk"
-import { csrf } from "hono/csrf"
-import { ipRestriction } from "hono/ip-restriction"
-import { bodyLimit } from "hono/body-limit"
-import { timeout } from "hono/timeout"
-import { requestId } from "hono/request-id"
-import { methodOverride } from "hono/method-override"
-import { methodNotAllowed } from "hono/method-not-allowed"
-import { languageDetector } from "hono/language"
-import { some, every, except } from "hono/combine"
-import { contextStorage, getContext } from "hono/context-storage"
-import { trailingSlash, trimTrailingSlash } from "hono/trailing-slash"
+import { cors } from 'hono/cors'
+import { logger } from 'hono/logger'
+import { basicAuth } from 'hono/basic-auth'
+import { prettyJSON } from 'hono/pretty-json'
+import { secureHeaders } from 'hono/secure-headers'
+import { etag } from 'hono/etag'
+import { compress } from 'hono/compress'
+import { poweredBy } from 'hono/powered-by'
+import { timing } from 'hono/timing'
+import { cache } from 'hono/cache'
+import { bearerAuth } from 'hono/bearer-auth'
+import { jwt } from 'hono/jwt'
+import { jwk } from 'hono/jwk'
+import { csrf } from 'hono/csrf'
+import { ipRestriction } from 'hono/ip-restriction'
+import { bodyLimit } from 'hono/body-limit'
+import { timeout } from 'hono/timeout'
+import { requestId } from 'hono/request-id'
+import { methodOverride } from 'hono/method-override'
+import { methodNotAllowed } from 'hono/method-not-allowed'
+import { languageDetector } from 'hono/language'
+import { some, every, except } from 'hono/combine'
+import { contextStorage, getContext } from 'hono/context-storage'
+import { trailingSlash, trimTrailingSlash } from 'hono/trailing-slash'
 
 // Registration
 app.use(logger()) // all routes
-app.use("/api/*", cors()) // specific path
-app.post("/api/*", basicAuth({ username: "admin", password: "secret" }))
+app.use('/api/*', cors()) // specific path
+app.post('/api/*', basicAuth({ username: 'admin', password: 'secret' }))
 ```
 
 ### Custom Middleware
@@ -313,19 +312,19 @@ app.use(async (c, next) => {
   const start = Date.now()
   await next()
   const elapsed = Date.now() - start
-  c.res.headers.set("X-Response-Time", `${elapsed}ms`)
+  c.res.headers.set('X-Response-Time', `${elapsed}ms`)
 })
 
 // Reusable with createMiddleware
-import { createMiddleware } from "hono/factory"
+import { createMiddleware } from 'hono/factory'
 
 const auth = createMiddleware(async (c, next) => {
-  const token = c.req.header("Authorization")
-  if (!token) return c.json({ error: "Unauthorized" }, 401)
+  const token = c.req.header('Authorization')
+  if (!token) return c.json({ error: 'Unauthorized' }, 401)
   await next()
 })
 
-app.use("/api/*", auth)
+app.use('/api/*', auth)
 ```
 
 ### Middleware Execution Order
@@ -353,16 +352,16 @@ Validation targets: `json`, `form`, `query`, `header`, `param`, `cookie`.
 ### Zod Validator
 
 ```ts
-import { zValidator } from "@hono/zod-validator"
-import { z } from "zod"
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
 
 const schema = z.object({
   title: z.string().min(1),
-  body: z.string(),
+  body: z.string()
 })
 
-app.post("/posts", zValidator("json", schema), (c) => {
-  const data = c.req.valid("json") // fully typed
+app.post('/posts', zValidator('json', schema), (c) => {
+  const data = c.req.valid('json') // fully typed
   return c.json(data, 201)
 })
 ```
@@ -370,13 +369,13 @@ app.post("/posts", zValidator("json", schema), (c) => {
 ### Valibot / Standard Schema Validator
 
 ```ts
-import { sValidator } from "@hono/standard-validator"
-import * as v from "valibot"
+import { sValidator } from '@hono/standard-validator'
+import * as v from 'valibot'
 
 const schema = v.object({ name: v.string(), age: v.number() })
 
-app.post("/users", sValidator("json", schema), (c) => {
-  const data = c.req.valid("json")
+app.post('/users', sValidator('json', schema), (c) => {
+  const data = c.req.valid('json')
   return c.json(data, 201)
 })
 ```
@@ -407,7 +406,7 @@ Or use pragma: `/** @jsxImportSource hono/jsx */`
 ### Components
 
 ```tsx
-import type { PropsWithChildren } from "hono/jsx"
+import type { PropsWithChildren } from 'hono/jsx'
 
 const Layout = (props: PropsWithChildren) => (
   <html>
@@ -424,11 +423,11 @@ const UserCard = ({ name }: { name: string }) => (
   </div>
 )
 
-app.get("/", (c) => {
+app.get('/', (c) => {
   return c.html(
     <Layout>
       <UserCard name="Alice" />
-    </Layout>,
+    </Layout>
   )
 })
 ```
@@ -468,35 +467,35 @@ const Items = () => (
 ## Streaming
 
 ```ts
-import { stream, streamText, streamSSE } from "hono/streaming"
+import { stream, streamText, streamSSE } from 'hono/streaming'
 
 // Basic stream
-app.get("/stream", (c) => {
+app.get('/stream', (c) => {
   return stream(c, async (stream) => {
-    stream.onAbort(() => console.log("Aborted"))
+    stream.onAbort(() => console.log('Aborted'))
     await stream.write(new Uint8Array([0x48, 0x65]))
     await stream.pipe(readableStream)
   })
 })
 
 // Text stream
-app.get("/stream-text", (c) => {
+app.get('/stream-text', (c) => {
   return streamText(c, async (stream) => {
-    await stream.writeln("Hello")
+    await stream.writeln('Hello')
     await stream.sleep(1000)
-    await stream.write("World")
+    await stream.write('World')
   })
 })
 
 // Server-Sent Events
-app.get("/sse", (c) => {
+app.get('/sse', (c) => {
   return streamSSE(c, async (stream) => {
     let id = 0
     while (true) {
       await stream.writeSSE({
         data: JSON.stringify({ time: new Date().toISOString() }),
-        event: "time-update",
-        id: String(id++),
+        event: 'time-update',
+        id: String(id++)
       })
       await stream.sleep(1000)
     }
@@ -512,27 +511,27 @@ Test endpoints without starting an HTTP server:
 
 ```ts
 // GET
-const res = await app.request("/posts")
+const res = await app.request('/posts')
 expect(res.status).toBe(200)
 expect(await res.json()).toEqual({ posts: [] })
 
 // POST with JSON
-const res = await app.request("/posts", {
-  method: "POST",
-  body: JSON.stringify({ title: "Hello" }),
-  headers: { "Content-Type": "application/json" },
+const res = await app.request('/posts', {
+  method: 'POST',
+  body: JSON.stringify({ title: 'Hello' }),
+  headers: { 'Content-Type': 'application/json' }
 })
 
 // POST with FormData
 const formData = new FormData()
-formData.append("name", "Alice")
-const res = await app.request("/users", { method: "POST", body: formData })
+formData.append('name', 'Alice')
+const res = await app.request('/users', { method: 'POST', body: formData })
 
 // With mock env (Cloudflare Workers bindings)
-const res = await app.request("/api/data", {}, { KV: mockKV, DATABASE: mockDB })
+const res = await app.request('/api/data', {}, { KV: mockKV, DATABASE: mockDB })
 
 // Using Request object
-const req = new Request("http://localhost/api", { method: "DELETE" })
+const req = new Request('http://localhost/api', { method: 'DELETE' })
 const res = await app.request(req)
 ```
 
@@ -547,27 +546,27 @@ Type-safe API client using shared types between server and client.
 ```ts
 // Server: routes MUST be chained to preserve types
 const route = app
-  .post("/posts", zValidator("json", schema), (c) => {
+  .post('/posts', zValidator('json', schema), (c) => {
     return c.json({ ok: true }, 201)
   })
-  .get("/posts", (c) => {
+  .get('/posts', (c) => {
     return c.json({ posts: [] })
   })
 export type AppType = typeof route
 
 // Client: use hc() with the exported type
-import { hc } from "hono/client"
-import type { AppType } from "./server"
+import { hc } from 'hono/client'
+import type { AppType } from './server'
 
-const client = hc<AppType>("http://localhost:8787/")
-const res = await client.posts.$post({ json: { title: "Hello" } })
+const client = hc<AppType>('http://localhost:8787/')
+const res = await client.posts.$post({ json: { title: 'Hello' } })
 const data = await res.json() // fully typed
 ```
 
 Type utilities:
 
 ```ts
-import type { InferRequestType, InferResponseType } from "hono/client"
+import type { InferRequestType, InferResponseType } from 'hono/client'
 
 type ReqType = InferRequestType<typeof client.posts.$post>
 type ResType = InferResponseType<typeof client.posts.$post, 200>
@@ -580,14 +579,14 @@ type ResType = InferResponseType<typeof client.posts.$post, 200>
 Helpers are utility functions imported from `hono/<helper-name>`:
 
 ```ts
-import { getConnInfo } from "hono/conninfo"
-import { getCookie, setCookie, deleteCookie } from "hono/cookie"
-import { css, Style } from "hono/css"
-import { createFactory } from "hono/factory"
-import { html, raw } from "hono/html"
-import { stream, streamText, streamSSE } from "hono/streaming"
-import { testClient } from "hono/testing"
-import { upgradeWebSocket } from "@hono/cloudflare-workers" // or another @hono/<runtime> adapter package
+import { getConnInfo } from 'hono/conninfo'
+import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
+import { css, Style } from 'hono/css'
+import { createFactory } from 'hono/factory'
+import { html, raw } from 'hono/html'
+import { stream, streamText, streamSSE } from 'hono/streaming'
+import { testClient } from 'hono/testing'
+import { upgradeWebSocket } from '@hono/cloudflare-workers' // or another @hono/<runtime> adapter package
 ```
 
 Available helpers: Accepts, Adapter, ConnInfo, Cookie, css, Dev, Factory, html, JWT, Proxy, Route, SSG, Streaming, Testing, WebSocket.
@@ -599,7 +598,7 @@ For details, see `https://hono.dev/docs/helpers/<helper-name>` (fetch with `Acce
 Use `createFactory` to define the app's `Env` type (`AppEnv` above) once and share it across app, middleware, and handlers:
 
 ```ts
-import { createFactory } from "hono/factory"
+import { createFactory } from 'hono/factory'
 
 const factory = createFactory<AppEnv>()
 
@@ -612,8 +611,8 @@ const mw = factory.createMiddleware(async (c, next) => {
 })
 
 // Create handlers separately (preserves type inference)
-const handlers = factory.createHandlers(logger(), (c) => c.json({ message: "Hello" }))
-app.get("/api", ...handlers)
+const handlers = factory.createHandlers(logger(), (c) => c.json({ message: 'Hello' }))
+app.get('/api', ...handlers)
 ```
 
 ---
@@ -637,7 +636,7 @@ Hono runs on multiple runtimes. The default export works for Cloudflare Workers,
 export default app
 
 // Node.js
-import { serve } from "@hono/node-server"
+import { serve } from '@hono/node-server'
 serve(app)
 ```
 

@@ -1,88 +1,178 @@
 import { describe, expect, it } from "bun:test"
-import type { ErrorResponse } from "@/common/dto/error.dto"
-import type { ItemListResponse, ItemResponse } from "@/modules/items/items.dto"
-import { createTestApp } from "../helper/create-test-app"
+import app from "@/app"
 import { useTestDb } from "../helper/db"
 
-const jsonRequest = (method: "POST" | "PATCH", body: unknown): RequestInit => ({
-  method,
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body),
+describe("app basics & error handling", () => {
+	it("returns Hello Hono! with x-request-id header on GET /", async () => {
+		const res = await app.request("/")
+		expect(res.status).toBe(200)
+		expect(await res.text()).toBe("Hello Hono!")
+		expect(res.headers.get("x-request-id")).toBeTruthy()
+	})
+
+	it("returns 200 JSON on GET /health", async () => {
+		const res = await app.request("/health")
+		expect(res.status).toBe(200)
+		expect(await res.json()).toEqual({ status: "ok" })
+		expect(res.headers.get("x-request-id")).toBeTruthy()
+	})
+
+	it("returns 413 JSON when request body exceeds 1 MiB", async () => {
+		const res = await app.request("/items", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ name: "a".repeat(1024 * 1024 + 1) }),
+		})
+		expect(res.status).toBe(413)
+		expect(await res.json()).toEqual({
+			error: "Payload Too Large",
+			requestId: expect.any(String),
+		})
+	})
+
+	it("returns 404 JSON on unknown route", async () => {
+		const res = await app.request("/does-not-exist")
+		expect(res.status).toBe(404)
+		const body = await res.json()
+		expect(body).toEqual({
+			error: "Route GET /does-not-exist not found",
+			requestId: expect.any(String),
+		})
+	})
+
+	it("returns 400 JSON with issues on POST /items validation failure", async () => {
+		const res = await app.request("/items", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ name: "ab" }),
+		})
+		expect(res.status).toBe(400)
+		const body = await res.json()
+		expect(body).toEqual({
+			error: "Validation failed",
+			issues: [
+				{
+					path: "name",
+					message: "Name must be at least 3 characters long",
+				},
+			],
+			requestId: expect.any(String),
+		})
+	})
+
+	it("returns 400 JSON on malformed JSON body", async () => {
+		const res = await app.request("/items", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: "{bad",
+		})
+		expect(res.status).toBe(400)
+		const body = await res.json()
+		expect(body).toEqual({
+			error: "Malformed JSON in request body",
+			requestId: expect.any(String),
+		})
+	})
+
+	it("returns 400 JSON on invalid :id param across item routes", async () => {
+		for (const req of [
+			app.request("/items/abc"),
+			app.request("/items/0"),
+			app.request("/items/abc", {
+				method: "PATCH",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ name: "Valid Name" }),
+			}),
+			app.request("/items/abc", { method: "DELETE" }),
+		]) {
+			const res = await req
+			expect(res.status).toBe(400)
+			const body = await res.json()
+			expect(body.error).toBe("Validation failed")
+			expect(body.requestId).toEqual(expect.any(String))
+		}
+	})
 })
 
-describe("ItemsModule E2E", () => {
-  const db = useTestDb()
-  const app = createTestApp({ db })
+describe("items CRUD e2e", () => {
+	useTestDb()
 
-  it("runs full CRUD lifecycle over HTTP", async () => {
-    const createRes = await app.request(
-      "/api/v1/items",
-      jsonRequest("POST", { name: "  Mechanical Keyboard  " }),
-    )
-    expect(createRes.status).toBe(201)
-    const created = (await createRes.json()) as ItemResponse
-    expect(created.name).toBe("Mechanical Keyboard")
-    expect(Date.parse(created.createdAt)).not.toBeNaN()
-    expect(Date.parse(created.updatedAt)).not.toBeNaN()
+	it("returns 200 JSON on GET /ready when database is reachable", async () => {
+		const res = await app.request("/ready")
+		expect(res.status).toBe(200)
+		expect(await res.json()).toEqual({ status: "ok" })
+	})
 
-    const listRes = await app.request("/api/v1/items")
-    expect(listRes.status).toBe(200)
-    const listBody = (await listRes.json()) as ItemListResponse
-    expect(listBody.data).toHaveLength(1)
+	it("supports full POST, GET, PATCH, DELETE lifecycle", async () => {
+		const initialList = await app.request("/items")
+		expect(initialList.status).toBe(200)
+		expect(await initialList.json()).toEqual([])
 
-    const getRes = await app.request(`/api/v1/items/${created.id}`)
-    expect(getRes.status).toBe(200)
+		const createRes = await app.request("/items", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ name: "  Mechanical Keyboard  " }),
+		})
+		expect(createRes.status).toBe(201)
+		const created = await createRes.json()
+		expect(created).toEqual({
+			id: expect.any(Number),
+			name: "Mechanical Keyboard",
+			createdAt: expect.any(String),
+			updatedAt: expect.any(String),
+		})
 
-    const patchRes = await app.request(
-      `/api/v1/items/${created.id}`,
-      jsonRequest("PATCH", { name: "Ergonomic Keyboard" }),
-    )
-    expect(patchRes.status).toBe(200)
-    const updated = (await patchRes.json()) as ItemResponse
-    expect(updated.name).toBe("Ergonomic Keyboard")
+		const listRes = await app.request("/items")
+		expect(listRes.status).toBe(200)
+		expect(await listRes.json()).toEqual([created])
 
-    const deleteRes = await app.request(`/api/v1/items/${created.id}`, {
-      method: "DELETE",
-    })
-    expect(deleteRes.status).toBe(204)
+		const getOneRes = await app.request(`/items/${created.id}`)
+		expect(getOneRes.status).toBe(200)
+		expect(await getOneRes.json()).toEqual(created)
 
-    const afterDeleteRes = await app.request(`/api/v1/items/${created.id}`)
-    expect(afterDeleteRes.status).toBe(404)
-  })
+		const notFoundGet = await app.request("/items/999999")
+		expect(notFoundGet.status).toBe(404)
+		expect(await notFoundGet.json()).toEqual({
+			error: "Item 999999 not found",
+			requestId: expect.any(String),
+		})
 
-  it("allows creating items with duplicate names", async () => {
-    const first = await app.request("/api/v1/items", jsonRequest("POST", { name: "USB-C Hub" }))
-    expect(first.status).toBe(201)
+		const emptyPatchRes = await app.request(`/items/${created.id}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({}),
+		})
+		expect(emptyPatchRes.status).toBe(400)
 
-    const second = await app.request("/api/v1/items", jsonRequest("POST", { name: "USB-C Hub" }))
-    expect(second.status).toBe(201)
-  })
+		const patchRes = await app.request(`/items/${created.id}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ name: "Updated Keyboard" }),
+		})
+		expect(patchRes.status).toBe(200)
+		const updated = await patchRes.json()
+		expect(updated.id).toBe(created.id)
+		expect(updated.name).toBe("Updated Keyboard")
 
-  it("returns 400 with details on invalid payload, empty PATCH, malformed JSON, or bad param", async () => {
-    const badBodyRes = await app.request("/api/v1/items", jsonRequest("POST", { name: "   " }))
-    expect(badBodyRes.status).toBe(400)
-    const badBody = (await badBodyRes.json()) as ErrorResponse
-    expect(badBody.statusCode).toBe(400)
-    expect(badBody.details?.length).toBeGreaterThanOrEqual(1)
+		const notFoundPatch = await app.request("/items/999999", {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ name: "Updated Keyboard" }),
+		})
+		expect(notFoundPatch.status).toBe(404)
 
-    const emptyPatchRes = await app.request(
-      `/api/v1/items/${crypto.randomUUID()}`,
-      jsonRequest("PATCH", {}),
-    )
-    expect(emptyPatchRes.status).toBe(400)
-    const emptyPatch = (await emptyPatchRes.json()) as ErrorResponse
-    expect(emptyPatch.details?.[0]?.message).toBe("At least one field must be provided")
+		const deleteRes = await app.request(`/items/${created.id}`, {
+			method: "DELETE",
+		})
+		expect(deleteRes.status).toBe(204)
+		expect(await deleteRes.text()).toBe("")
 
-    const malformedRes = await app.request("/api/v1/items", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{invalid",
-    })
-    expect(malformedRes.status).toBe(400)
-    const malformed = (await malformedRes.json()) as ErrorResponse
-    expect(malformed.error).toBe("Bad Request")
+		const getAfterDelete = await app.request(`/items/${created.id}`)
+		expect(getAfterDelete.status).toBe(404)
 
-    const badParamRes = await app.request("/api/v1/items/not-a-uuid")
-    expect(badParamRes.status).toBe(400)
-  })
+		const deleteAgain = await app.request(`/items/${created.id}`, {
+			method: "DELETE",
+		})
+		expect(deleteAgain.status).toBe(404)
+	})
 })

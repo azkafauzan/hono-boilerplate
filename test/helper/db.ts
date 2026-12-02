@@ -1,24 +1,15 @@
-import { afterAll, afterEach, beforeEach } from "bun:test"
-import { type Env, parseEnv } from "@/config/env"
-import { createDb, type Database } from "@/db"
+import { afterEach, beforeEach } from "bun:test"
+import env from "@/common/env"
+import { db } from "@/db"
 import { items } from "@/db/schema"
+import { assertSafeTestDb } from "./db-guard"
 
-export function parseTestEnv(overrides: Record<string, string | undefined> = {}): Env {
-  return parseEnv({ ...process.env, NODE_ENV: "test", ...overrides })
+export async function cleanupItems(): Promise<void> {
+	assertSafeTestDb(env.NODE_ENV, env.DATABASE_URL)
+	await db.delete(items)
 }
 
-export function createTestDb(): Database {
-  return createDb(parseTestEnv().DATABASE_URL)
-}
-
-export async function cleanupTestDb(db: Database): Promise<void> {
-  await db.delete(items)
-}
-
-export function useTestDb(): Database {
-  const db = createTestDb()
-  beforeEach(() => cleanupTestDb(db))
-  afterEach(() => cleanupTestDb(db))
-  afterAll(() => db.$client.end())
-  return db
+export function useTestDb(): void {
+	beforeEach(cleanupItems)
+	afterEach(cleanupItems)
 }
