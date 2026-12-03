@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
-import env from "@/common/env"
+import { env } from "@/common/env"
 import { logger } from "@/common/logger"
 
 const pool = new Pool({

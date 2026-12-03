@@ -71,13 +71,13 @@ For rapid local prototyping only, `bun run db:push` pushes schema diffs directly
 
 `src/common/env.ts` validates all variables with Zod at startup.
 
-| Variable       | Required | Default       | Notes                                                                                 |
-| -------------- | -------- | ------------- | ------------------------------------------------------------------------------------- |
-| `PORT`         | No       | `3000`        | Integer between `1` and `65535`                                                       |
-| `NODE_ENV`     | No       | `development` | `development`, `production`, or `test`                                                |
-| `DATABASE_URL` | Yes      |               | PostgreSQL connection URL                                                             |
-| `CORS_ORIGIN`  | Yes      |               | Allowed CORS origin (non-empty; use explicit origins, never `*` with auth or cookies) |
-| `LOG_LEVEL`    | No       | `info`        | `debug`, `error`, `fatal`, `info`, `silent`, `trace`, or `warn`                       |
+| Variable       | Required | Default       | Notes                                                                                                                                                  |
+| -------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`         | No       | `3000`        | Integer between `1` and `65535`                                                                                                                        |
+| `NODE_ENV`     | No       | `development` | `development`, `production`, or `test`                                                                                                                 |
+| `DATABASE_URL` | Yes      |               | PostgreSQL connection URL                                                                                                                              |
+| `CORS_ORIGIN`  | Yes      |               | `"*"` or comma-separated valid `http(s)` origins without paths (e.g., `http://localhost:3000,https://app.example.com`; never `*` with auth or cookies) |
+| `LOG_LEVEL`    | No       | `info`        | `debug`, `error`, `fatal`, `info`, `silent`, `trace`, or `warn`                                                                                        |
 
 ## Scripts
 
@@ -118,9 +118,9 @@ drizzle/                # Committed versioned SQL migrations and snapshots
 src/
   app.ts                # Hono app, global middleware, health/ready routes, and error handlers
   index.ts              # Bun server entrypoint (port and app.fetch)
-  common/               # Env validation, Pino logger options, AppEnv types, validationHook
+  common/               # Env validation, CORS origin parsing, Pino logger options, AppEnv types, validator
   db/                   # pg Pool, Drizzle client, timestamp helpers, schema barrel
-  errors/               # PostgreSQL error mapper and global 404/error handlers
+  errors/               # Built-in HTTP exceptions, PostgreSQL error mapper, and global 404/error handlers
   modules/
     items/              # Sample feature: items.schema.ts, items.service.ts, items.controller.ts
 test/

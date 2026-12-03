@@ -3,17 +3,18 @@ import { sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
-import { HTTPException } from "hono/http-exception"
 import { requestId } from "hono/request-id"
 import { secureHeaders } from "hono/secure-headers"
-import env from "@/common/env"
+import { env } from "@/common/env"
 import { loggerOptions } from "@/common/logger"
 import type { AppEnv } from "@/common/types"
 import { db } from "@/db"
 import { errorHandler, notFoundHandler } from "@/errors/error-handler"
+import {
+	PayloadTooLargeException,
+	ServiceUnavailableException,
+} from "@/errors/http.exception"
 import itemsController from "@/modules/items/items.controller"
-
-const MAX_BODY_SIZE = 1024 * 1024
 
 const app = new Hono<AppEnv>()
 
@@ -24,9 +25,9 @@ app.use("*", structuredLogger(loggerOptions))
 app.use(
 	"*",
 	bodyLimit({
-		maxSize: MAX_BODY_SIZE,
+		maxSize: 1024 * 1024,
 		onError: () => {
-			throw new HTTPException(413, { message: "Payload Too Large" })
+			throw new PayloadTooLargeException()
 		},
 	}),
 )
@@ -39,7 +40,7 @@ app.get("/ready", async (c) => {
 		return c.json({ status: "ok" }, 200)
 	} catch (err) {
 		c.get("logger").error({ err }, "Readiness check failed")
-		throw new HTTPException(503, { message: "Database unavailable" })
+		throw new ServiceUnavailableException("Database unavailable")
 	}
 })
 

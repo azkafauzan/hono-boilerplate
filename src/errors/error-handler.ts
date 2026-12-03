@@ -2,7 +2,7 @@ import type { ErrorHandler, NotFoundHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
 import type { ContentfulStatusCode } from "hono/utils/http-status"
 import { ZodError } from "zod"
-import env from "@/common/env"
+import { env } from "@/common/env"
 import type { AppEnv } from "@/common/types"
 import { mapPgError } from "./pg.error"
 
@@ -18,52 +18,30 @@ export const notFoundHandler: NotFoundHandler<AppEnv> = (c) => {
 
 export const errorHandler: ErrorHandler<AppEnv> = (err, c) => {
 	const requestId = c.get("requestId")
-
-	if (err instanceof HTTPException) {
-		return c.json(
-			{
-				error: err.message || "Request failed",
-				requestId,
-			},
-			err.status as ContentfulStatusCode,
-		)
-	}
-
-	if (err instanceof ZodError) {
-		return c.json(
-			{
-				error: "Validation failed",
-				issues: err.issues.map((issue) => ({
-					path: issue.path.map(String).join("."),
-					message: issue.message,
-				})),
-				requestId,
-			},
-			400,
-		)
-	}
-
-	const pgError = mapPgError(err)
-	if (pgError) {
-		return c.json(
-			{
-				error: pgError.message,
-				requestId,
-			},
-			pgError.status,
-		)
-	}
-
-	const message =
+	let status: ContentfulStatusCode = 500
+	let error =
 		env.NODE_ENV === "production"
 			? "Internal Server Error"
 			: err.message || "Internal Server Error"
+	let issues: { path: string; message: string }[] | undefined
 
-	return c.json(
-		{
-			error: message,
-			requestId,
-		},
-		500,
-	)
+	if (err instanceof HTTPException) {
+		status = err.status as ContentfulStatusCode
+		error = err.message || "Request failed"
+	} else if (err instanceof ZodError) {
+		status = 400
+		error = "Validation failed"
+		issues = err.issues.map((issue) => ({
+			path: issue.path.map(String).join("."),
+			message: issue.message,
+		}))
+	} else {
+		const pgError = mapPgError(err)
+		if (pgError) {
+			status = pgError.status
+			error = pgError.message
+		}
+	}
+
+	return c.json({ error, ...(issues && { issues }), requestId }, status)
 }

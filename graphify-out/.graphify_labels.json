@@ -1,1 +1,9 @@
-{"0": "Dependencies & Tech Stack", "1": "Drizzle Kit Skill & Migrations", "2": "Project Docs & Agent Rules", "3": "Core App, Logging & Errors", "4": "Biome Linter & Formatter", "5": "Items Feature & DB Schema", "6": "CI Verify Job & Postgres", "7": "Hono Framework & TypeScript Config", "8": "Package Scripts & Commands", "9": "Testing & DB Safety Guard"}
+{
+  "0": "Dependencies & Tech Stack",
+  "1": "Drizzle Kit Skill & Migrations",
+  "2": "Project Docs & Agent Rules",
+  "4": "Biome Linter & Formatter",
+  "5": "Items Feature & DB Schema",
+  "6": "CI Verify Job & Postgres",
+  "7": "Hono Framework & TypeScript Config"
+}

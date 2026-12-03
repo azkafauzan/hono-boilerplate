@@ -1,5 +1,4 @@
 import { describe, expect, it } from "bun:test"
-import { HTTPException } from "hono/http-exception"
 import {
 	itemsIdParamSchema,
 	itemsInsertSchema,
@@ -106,13 +105,9 @@ describe("itemsService", () => {
 		expect(found.id).toBe(created.id)
 		expect(found.name).toBe("Mouse")
 
-		try {
-			await itemsService.getById(999_999)
-			expect.unreachable("Expected getById to throw")
-		} catch (err) {
-			expect(err).toBeInstanceOf(HTTPException)
-			expect((err as HTTPException).status).toBe(404)
-		}
+		await expect(itemsService.getById(999_999)).rejects.toMatchObject({
+			status: 404,
+		})
 	})
 
 	it("updates an item and throws 404 when not found", async () => {
@@ -123,33 +118,20 @@ describe("itemsService", () => {
 		expect(updated.id).toBe(created.id)
 		expect(updated.name).toBe("Updated Name")
 
-		try {
-			await itemsService.update(999_999, { name: "Missing" })
-			expect.unreachable("Expected update to throw")
-		} catch (err) {
-			expect(err).toBeInstanceOf(HTTPException)
-			expect((err as HTTPException).status).toBe(404)
-		}
+		await expect(
+			itemsService.update(999_999, { name: "Missing" }),
+		).rejects.toMatchObject({ status: 404 })
 	})
 
 	it("deletes an item and throws 404 when not found", async () => {
 		const created = await itemsService.create({ name: "Temp Item" })
 		await itemsService.delete(created.id)
 
-		try {
-			await itemsService.getById(created.id)
-			expect.unreachable("Expected getById after delete to throw")
-		} catch (err) {
-			expect(err).toBeInstanceOf(HTTPException)
-			expect((err as HTTPException).status).toBe(404)
-		}
-
-		try {
-			await itemsService.delete(created.id)
-			expect.unreachable("Expected second delete to throw")
-		} catch (err) {
-			expect(err).toBeInstanceOf(HTTPException)
-			expect((err as HTTPException).status).toBe(404)
-		}
+		await expect(itemsService.getById(created.id)).rejects.toMatchObject({
+			status: 404,
+		})
+		await expect(itemsService.delete(created.id)).rejects.toMatchObject({
+			status: 404,
+		})
 	})
 })

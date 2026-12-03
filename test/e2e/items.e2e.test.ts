@@ -2,6 +2,12 @@ import { describe, expect, it } from "bun:test"
 import app from "@/app"
 import { useTestDb } from "../helper/db"
 
+const json = (method: "POST" | "PATCH", body: unknown): RequestInit => ({
+	method,
+	headers: { "Content-Type": "application/json" },
+	body: JSON.stringify(body),
+})
+
 describe("app basics & error handling", () => {
 	it("returns Hello Hono! with x-request-id header on GET /", async () => {
 		const res = await app.request("/")
@@ -18,11 +24,10 @@ describe("app basics & error handling", () => {
 	})
 
 	it("returns 413 JSON when request body exceeds 1 MiB", async () => {
-		const res = await app.request("/items", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ name: "a".repeat(1024 * 1024 + 1) }),
-		})
+		const res = await app.request(
+			"/items",
+			json("POST", { name: "a".repeat(1024 * 1024 + 1) }),
+		)
 		expect(res.status).toBe(413)
 		expect(await res.json()).toEqual({
 			error: "Payload Too Large",
@@ -41,11 +46,7 @@ describe("app basics & error handling", () => {
 	})
 
 	it("returns 400 JSON with issues on POST /items validation failure", async () => {
-		const res = await app.request("/items", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ name: "ab" }),
-		})
+		const res = await app.request("/items", json("POST", { name: "ab" }))
 		expect(res.status).toBe(400)
 		const body = await res.json()
 		expect(body).toEqual({
@@ -78,11 +79,7 @@ describe("app basics & error handling", () => {
 		for (const req of [
 			app.request("/items/abc"),
 			app.request("/items/0"),
-			app.request("/items/abc", {
-				method: "PATCH",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ name: "Valid Name" }),
-			}),
+			app.request("/items/abc", json("PATCH", { name: "Valid Name" })),
 			app.request("/items/abc", { method: "DELETE" }),
 		]) {
 			const res = await req
@@ -108,11 +105,10 @@ describe("items CRUD e2e", () => {
 		expect(initialList.status).toBe(200)
 		expect(await initialList.json()).toEqual([])
 
-		const createRes = await app.request("/items", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ name: "  Mechanical Keyboard  " }),
-		})
+		const createRes = await app.request(
+			"/items",
+			json("POST", { name: "  Mechanical Keyboard  " }),
+		)
 		expect(createRes.status).toBe(201)
 		const created = await createRes.json()
 		expect(created).toEqual({
@@ -137,28 +133,25 @@ describe("items CRUD e2e", () => {
 			requestId: expect.any(String),
 		})
 
-		const emptyPatchRes = await app.request(`/items/${created.id}`, {
-			method: "PATCH",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({}),
-		})
+		const emptyPatchRes = await app.request(
+			`/items/${created.id}`,
+			json("PATCH", {}),
+		)
 		expect(emptyPatchRes.status).toBe(400)
 
-		const patchRes = await app.request(`/items/${created.id}`, {
-			method: "PATCH",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ name: "Updated Keyboard" }),
-		})
+		const patchRes = await app.request(
+			`/items/${created.id}`,
+			json("PATCH", { name: "Updated Keyboard" }),
+		)
 		expect(patchRes.status).toBe(200)
 		const updated = await patchRes.json()
 		expect(updated.id).toBe(created.id)
 		expect(updated.name).toBe("Updated Keyboard")
 
-		const notFoundPatch = await app.request("/items/999999", {
-			method: "PATCH",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ name: "Updated Keyboard" }),
-		})
+		const notFoundPatch = await app.request(
+			"/items/999999",
+			json("PATCH", { name: "Updated Keyboard" }),
+		)
 		expect(notFoundPatch.status).toBe(404)
 
 		const deleteRes = await app.request(`/items/${created.id}`, {

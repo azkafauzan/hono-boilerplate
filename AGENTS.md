@@ -21,8 +21,8 @@
 - Follow Biome formatting rules (tab indentation, double quotes, semicolons as needed, organized imports) and run `bun run lint` and `bun run typecheck` before finishing.
 - Organize each domain feature under `src/modules/<feature>/` using `<feature>.schema.ts`, `<feature>.service.ts`, and `<feature>.controller.ts`.
 - Re-export every new Drizzle table schema from `src/db/schema.ts` and reuse `timestamps` from `src/db/helper.ts`.
-- Pass `validationHook` from `@/common/validator` to `zValidator` so Zod validation failures flow into the global `errorHandler`.
-- Throw `HTTPException` from services for expected HTTP errors (such as `404`), and let `src/errors/error-handler.ts` and `src/errors/pg.error.ts` format all error responses with `requestId`.
+- Use `validator` from `@/common/validator` (wrapping `zValidator` with `validationHook`) so Zod validation failures flow into the global `errorHandler`.
+- Throw built-in HTTP exceptions from `@/errors/http.exception` (such as `NotFoundException`) or `HTTPException` from services for expected HTTP errors, and let `src/errors/error-handler.ts` and `src/errors/pg.error.ts` format all error responses with `requestId`.
 - Register global middleware (`secureHeaders`, `cors`, `requestId`, `structuredLogger`, `bodyLimit`), health/readiness endpoints (`/health`, `/ready`), and module routers in `src/app.ts`; keep `src/index.ts` strictly as the Bun server entrypoint exporting `port` and `fetch`.
 - Validate all runtime environment variables in `src/common/env.ts` with Zod before use (`drizzle.config.ts` intentionally reads `process.env.DATABASE_URL` directly so schema-only commands like `db:generate` and `db:check` run without app runtime env vars).
 
@@ -35,9 +35,9 @@ drizzle/                # Versioned Drizzle SQL migrations and snapshots
 src/
   app.ts                # Hono app, global middleware, /health, /ready, routes, error handlers
   index.ts              # Bun server entrypoint (port + app.fetch)
-  common/               # env validation, pino logger options, AppEnv types, validationHook
+  common/               # env validation, CORS origin parsing, pino logger options, AppEnv types, validator
   db/                   # pg Pool + Drizzle instance, shared column helpers, schema barrel
-  errors/               # PostgreSQL error code mapper and global Hono error/404 handlers
+  errors/               # Built-in HTTP exceptions, PostgreSQL error mapper, and global Hono error/404 handlers
   modules/
     items/              # Feature module: items.schema.ts, items.service.ts, items.controller.ts
 test/
@@ -70,7 +70,7 @@ Define required variables in `.env` (see `.env.example` for the template; never 
 - `PORT` — HTTP server port (default `3000`)
 - `NODE_ENV` — `development`, `production`, or `test` (default `development`)
 - `DATABASE_URL` — PostgreSQL connection URL (required)
-- `CORS_ORIGIN` — allowed CORS origin string (required, non-empty; avoid `*` with auth/cookies)
+- `CORS_ORIGIN` — `"*"` or comma-separated valid `http(s)` origins without paths (required; parsed to `string | string[]`, avoid `*` with auth/cookies)
 - `LOG_LEVEL` — Pino log level (`debug`, `error`, `fatal`, `info`, `silent`, `trace`, `warn`; default `info`)
 
 ## Testing

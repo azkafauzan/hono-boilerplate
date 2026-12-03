@@ -1,5 +1,5 @@
 import { afterEach, beforeEach } from "bun:test"
-import env from "@/common/env"
+import { env } from "@/common/env"
 import { db } from "@/db"
 import { items } from "@/db/schema"
 import { assertSafeTestDb } from "./db-guard"
