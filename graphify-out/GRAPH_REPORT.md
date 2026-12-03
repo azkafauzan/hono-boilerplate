@@ -1,4 +1,4 @@
-# Graph Report - hono-boilerplate  (2026-12-03)
+# Graph Report - hono-boilerplate  (2026-12-04)
 
 ## Corpus Check
 - 45 files · ~23,488 words
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1201086b`
+- Built from commit: `bbe35bef`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -46,10 +46,10 @@
   AGENTS.md → src/common/validator.ts
 - `Hono Skill` --references--> `hono`  [EXTRACTED]
   .agents/skills/hono/SKILL.md → package.json
+- `Hono JSX Rendering` --conceptually_related_to--> `jsxImportSource`  [INFERRED]
+  .agents/skills/hono/SKILL.md → tsconfig.json
 - `Three-Tier Testing and DB Safety Rules` --references--> `pool`  [INFERRED]
   AGENTS.md → src/db/index.ts
-- `Test Suite and Test Database Guard` --references--> `pool`  [INFERRED]
-  README.md → src/db/index.ts
 
 ## Import Cycles
 - None detected.
